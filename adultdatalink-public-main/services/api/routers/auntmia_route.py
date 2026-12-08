@@ -45,14 +45,6 @@ async def get_category_search(
     token: Dict[str, Union[str, int]] = Depends(verify_api_key)
 ):
     try:
-        cache_key = generate_cache_key({
-            'route': '/auntmia/category'
-        })
-        
-        cached_feed = get_cache(config.INFORMATION_CACHE, cache_key)
-        if cached_feed:
-            return cached_feed
-
         async with aio_open(os.path.join(config.FILES_DIR, 'valid-auntmia-categories.json'), mode='r') as file:
             VALID_CATEGORIES = json.loads(await file.read())
 
@@ -64,12 +56,18 @@ async def get_category_search(
                 detail="category name is required. Valid options: " + ", ".join(valid_categories)
             )
 
-        category = category.lower()
+        category = category.lower().replace(' ', '')
         if category not in valid_categories:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid category name '{category}'. Valid options: " + ", ".join(valid_categories)
-            )
+            return []
+
+        cache_key = generate_cache_key({
+            'route': '/auntmia/category',
+            'category': category,
+        })
+        
+        cached_feed = get_cache(config.INFORMATION_CACHE, cache_key)
+        if cached_feed:
+            return cached_feed
 
         posts = am_api.scrape_category(category)
 
