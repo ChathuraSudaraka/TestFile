@@ -1,0 +1,58 @@
+/* General Dark Mode Styling */
+body {
+    background-color: #121212;
+    color: #ffffff;
+}
+
+/* Swagger UI Specific */
+.swagger-ui .topbar {
+    background-color: #181818 !important;
+    color: #ffffff !important;
+}
+
+.swagger-ui .info {
+    background-color: #1e1e1e;
+    border-radius: 5px;
+    padding: 10px;
+    color: #ffffff;
+}
+
+.swagger-ui .opblock {
+    background-color: #1e1e1e;
+    border: 1px solid #333333;
+    border-radius: 5px;
+}
+
+.swagger-ui .opblock-summary {
+    background-color: #212121;
+    color: #ffffff;
+    border-bottom: 1px solid #333333;
+}
+
+.swagger-ui .btn {
+    background-color: #333333;
+    color: #ffffff;
+    border: 1px solid #444444;
+}
+
+.swagger-ui .btn:hover {
+    background-color: #444444;
+    color: #e9ecef;
+}
+
+.swagger-ui .code {
+    background-color: #181818;
+    color: #00ff00; /* Optional: Add color coding for syntax */
+    border: 1px solid #333333;
+    border-radius: 5px;
+}
+
+/* Tables */
+.swagger-ui table {
+    background-color: #121212;
+    color: #ffffff;
+}
+
+.swagger-ui thead {
+    background-color: #212529;
+}

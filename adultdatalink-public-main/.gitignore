@@ -1,0 +1,24 @@
+# Secrets and local config
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime data
+*.db
+*.db-journal
+*.sqlite*
+services/*/database/files/logs/
+services/engine/database/files/output/
+services/engine/database/files/upload/
+proxies*.json
+services/engine/database/files/data/pornstar_names.json
+
+# Model weights (download with scripts/get_weights.sh)
+*.weights
+*.part
