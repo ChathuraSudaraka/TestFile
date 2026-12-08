@@ -41,7 +41,7 @@ function formatDuration(val) {
 }
 
 async function getJson(base, path, options = {}) {
-  const { timeoutMs = 9000, ...fetchOpts } = options
+  const { timeoutMs = 45000, ...fetchOpts } = options
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
@@ -62,6 +62,11 @@ async function getJson(base, path, options = {}) {
       throw new Error(`API error ${res.status}${detail}`)
     }
     return res.json()
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Request timed out (server may be waking up). Please tap Retry.')
+    }
+    throw err
   } finally {
     clearTimeout(timer)
   }
