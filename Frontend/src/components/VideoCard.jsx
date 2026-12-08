@@ -1,4 +1,6 @@
-export default function VideoCard({ video, onSelect, isBookmarked, onToggleBookmark }) {
+import { memo } from 'react'
+
+function VideoCard({ video, onSelect, isBookmarked, onToggleBookmark }) {
   const pillText = [video.source, video.duration].filter(Boolean).join(' · ')
 
   const handleBookmarkClick = (e) => {
@@ -21,7 +23,7 @@ export default function VideoCard({ video, onSelect, isBookmarked, onToggleBookm
     >
       <div className="thumb-wrap">
         {video.thumb ? (
-          <img src={video.thumb} alt={video.title} loading="lazy" />
+          <img src={video.thumb} alt={video.title} loading="lazy" decoding="async" />
         ) : (
           <div className="thumb-placeholder">No preview</div>
         )}
@@ -79,3 +81,5 @@ export default function VideoCard({ video, onSelect, isBookmarked, onToggleBookm
     </article>
   )
 }
+
+export default memo(VideoCard)

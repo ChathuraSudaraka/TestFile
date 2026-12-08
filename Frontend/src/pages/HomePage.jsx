@@ -40,7 +40,17 @@ export default function HomePage({
     let active = true
     setLoading(true)
     setError('')
-    fetchVideos({ source, page })
+    setItems([])
+    fetchVideos({
+      source,
+      page,
+      onPartial: (partial) => {
+        if (!active) return
+        setItems(partial.items)
+        setHasMore(partial.hasMore)
+        setLoading(false)
+      },
+    })
       .then((res) => {
         if (!active) return
         setItems(res.items)

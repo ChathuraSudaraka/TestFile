@@ -32,18 +32,30 @@ function formatDuration(val) {
 }
 
 async function getJson(base, path, options = {}) {
-  const res = await fetch(`${base}${path}`, options)
-  if (!res.ok) {
-    let detail = ''
-    try {
-      const errData = await res.json()
-      detail = errData?.detail ? ` (${typeof errData.detail === 'string' ? errData.detail : JSON.stringify(errData.detail)})` : ''
-    } catch {
-      // ignore
+  const { timeoutMs = 9000, ...fetchOpts } = options
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const res = await fetch(`${base}${path}`, {
+      ...fetchOpts,
+      signal: fetchOpts.signal || controller.signal,
+    })
+    if (!res.ok) {
+      let detail = ''
+      try {
+        const errData = await res.json()
+        detail = errData?.detail
+          ? ` (${typeof errData.detail === 'string' ? errData.detail : JSON.stringify(errData.detail)})`
+          : ''
+      } catch {
+        // ignore
+      }
+      throw new Error(`API error ${res.status}${detail}`)
     }
-    throw new Error(`API error ${res.status}${detail}`)
+    return res.json()
+  } finally {
+    clearTimeout(timer)
   }
-  return res.json()
 }
 
 /* ---------------- VIDEO CATEGORIES & FEEDS ---------------- */
@@ -110,31 +122,58 @@ function interleaveUniqueVideos(lists) {
   return merged
 }
 
-export async function fetchVideos({ source = 'all', query = '', category = '', page = 1 } = {}) {
+export async function fetchVideos({
+  source = 'all',
+  query = '',
+  category = '',
+  page = 1,
+  onPartial,
+} = {}) {
   const safePage = Math.max(1, Number(page) || 1)
   const cleanQuery = query.trim()
   const cleanCategory = category.trim()
 
   if (source === 'all') {
-    const results = await Promise.allSettled(
+    const collected = new Map()
+    let anyHasMore = false
+
+    const emit = () => {
+      if (!onPartial) return
+      const lists = Array.from(collected.values())
+      if (lists.length === 0) return
+      onPartial({
+        items: interleaveUniqueVideos(lists),
+        page: safePage,
+        totalPages: null,
+        hasMore: anyHasMore,
+      })
+    }
+
+    await Promise.allSettled(
       INDIVIDUAL_SOURCES.map((s) =>
         fetchSingleSourceVideos({
           source: s.id,
           query: cleanQuery,
           category: cleanCategory,
           page: safePage,
+        }).then((res) => {
+          if (Array.isArray(res?.items) && res.items.length > 0) {
+            // Keep up to 16 items per source in combined feed so mobile DOM stays light & fast
+            collected.set(s.id, res.items.slice(0, 16))
+            if (res.hasMore) anyHasMore = true
+            emit()
+          }
+          return res
         })
       )
     )
-    const fulfilled = results
-      .filter((r) => r.status === 'fulfilled' && Array.isArray(r.value?.items) && r.value.items.length > 0)
-      .map((r) => r.value)
-    const merged = interleaveUniqueVideos(fulfilled.map((f) => f.items))
+
+    const merged = interleaveUniqueVideos(Array.from(collected.values()))
     return {
       items: merged,
       page: safePage,
       totalPages: null,
-      hasMore: fulfilled.some((f) => f.hasMore),
+      hasMore: anyHasMore,
     }
   }
 

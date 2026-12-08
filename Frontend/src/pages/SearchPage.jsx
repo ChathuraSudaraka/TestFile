@@ -36,7 +36,18 @@ export default function SearchPage({
     let active = true
     setLoading(true)
     setError('')
-    fetchVideos({ source, query, page })
+    setItems([])
+    fetchVideos({
+      source,
+      query,
+      page,
+      onPartial: (partial) => {
+        if (!active) return
+        setItems(partial.items)
+        setHasMore(partial.hasMore)
+        setLoading(false)
+      },
+    })
       .then((res) => {
         if (!active) return
         setItems(res.items)

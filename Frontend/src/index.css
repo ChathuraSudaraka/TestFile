@@ -129,14 +129,21 @@ button {
   top: 0;
   z-index: 35;
   height: 64px;
-  background: rgba(11, 11, 15, 0.92);
-  backdrop-filter: blur(14px);
+  background: rgba(11, 11, 15, 0.96);
   border-bottom: 1px solid var(--outline-variant);
   padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+.mobile-search-btn {
+  display: none;
+}
+
+.mobile-search-bar {
+  display: none;
 }
 
 .header-left {
@@ -610,14 +617,28 @@ button {
   flex-direction: column;
   text-align: left;
   color: inherit;
-  transition: border-color 150ms ease-out, transform 200ms var(--ease-state), box-shadow 200ms var(--ease-state);
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: 310px;
+  transition: border-color 150ms ease-out;
 }
 
-.video-card:hover {
-  border-color: var(--outline);
-  transform: translateY(-3px);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+@media (hover: hover) {
+  .video-card {
+    transition: border-color 150ms ease-out, transform 180ms var(--ease-state);
+  }
+  .video-card:hover {
+    border-color: var(--outline);
+    transform: translateY(-2px);
+  }
+  .video-card:hover .thumb-wrap img {
+    transform: scale(1.04);
+  }
+  .video-card:hover .play-trigger {
+    background: var(--primary);
+    border-color: var(--primary);
+    transform: scale(1.08);
+  }
 }
 
 .thumb-wrap {
@@ -633,11 +654,7 @@ button {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 250ms var(--ease-state);
-}
-
-.video-card:hover .thumb-wrap img {
-  transform: scale(1.05);
+  transition: transform 220ms var(--ease-state);
 }
 
 .thumb-gradient {
@@ -646,17 +663,17 @@ button {
   background: linear-gradient(
     to top,
     var(--surface-container) 0%,
-    rgba(20, 20, 27, 0.15) 45%,
-    rgba(11, 11, 15, 0.35) 100%
+    rgba(20, 20, 27, 0.12) 45%,
+    rgba(11, 11, 15, 0.3) 100%
   );
   pointer-events: none;
 }
 
 .thumb-top-row {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  right: 12px;
+  top: 10px;
+  left: 10px;
+  right: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -670,8 +687,7 @@ button {
   gap: 6px;
   padding: 4px 10px;
   border-radius: var(--radius-full);
-  background: rgba(11, 11, 15, 0.78);
-  backdrop-filter: blur(8px);
+  background: rgba(11, 11, 15, 0.86);
   border: 1px solid var(--outline-variant);
   color: var(--on-surface);
   font-family: var(--font-mono);
@@ -694,11 +710,10 @@ button {
   width: 32px;
   height: 32px;
   border-radius: var(--radius-full);
-  background: rgba(11, 11, 15, 0.75);
-  backdrop-filter: blur(8px);
+  background: rgba(11, 11, 15, 0.86);
   border: 1px solid var(--outline-variant);
   color: var(--on-surface-variant);
-  transition: all 150ms ease-out;
+  transition: color 150ms ease-out, border-color 150ms ease-out;
 }
 
 .card-bookmark-btn:hover,
@@ -718,23 +733,22 @@ button {
 }
 
 .play-trigger {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: var(--radius-full);
-  background: rgba(11, 11, 15, 0.65);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(244, 244, 246, 0.22);
+  background: rgba(11, 11, 15, 0.78);
+  border: 1px solid rgba(244, 244, 246, 0.24);
   color: var(--on-surface);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 150ms ease-out, border-color 150ms ease-out, transform 180ms var(--ease-state);
+  transition: background 150ms ease-out, border-color 150ms ease-out, transform 160ms var(--ease-state);
 }
 
-.video-card:hover .play-trigger {
-  background: var(--primary);
-  border-color: var(--primary);
-  transform: scale(1.1);
+.load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
 }
 
 .thumb-placeholder {
@@ -1317,16 +1331,58 @@ button {
 
 @media (max-width: 720px) {
   .vesper-header {
-    padding: 0 14px;
-    gap: 10px;
+    padding: 0 12px;
+    gap: 8px;
   }
 
   .header-search {
     display: none;
   }
 
+  .mobile-search-btn {
+    display: inline-flex;
+  }
+
+  .header-engine-btn {
+    display: none;
+  }
+
+  .mobile-search-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--surface-container);
+    border-bottom: 1px solid var(--outline-variant);
+    position: sticky;
+    top: 64px;
+    z-index: 34;
+  }
+
+  .mobile-search-bar input {
+    flex: 1;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    border: 1px solid var(--outline-variant);
+    color: var(--on-surface);
+    font-size: 14px;
+    outline: none;
+  }
+
+  .mobile-search-bar input:focus {
+    border-color: var(--primary);
+  }
+
   .source-select-pill {
-    max-width: 125px;
-    padding: 0 10px;
+    max-width: 118px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .video-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
   }
 }

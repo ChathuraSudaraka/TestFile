@@ -4,6 +4,7 @@ import { SOURCES, fetchCategories } from '../api/client'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home Feed', icon: 'home', end: true },
+  { to: '/search', label: 'Search', icon: 'search' },
   { to: '/categories', label: 'Categories', icon: 'category' },
   { to: '/photos', label: 'Photo Galleries', icon: 'photo_library' },
   { to: '/stories', label: 'Stories', icon: 'auto_stories' },

@@ -26,7 +26,18 @@ export default function CategoryDetailPage({
     let active = true
     setLoading(true)
     setError('')
-    fetchVideos({ source, category: categoryName, page })
+    setItems([])
+    fetchVideos({
+      source,
+      category: categoryName,
+      page,
+      onPartial: (partial) => {
+        if (!active) return
+        setItems(partial.items)
+        setHasMore(partial.hasMore)
+        setLoading(false)
+      },
+    })
       .then((res) => {
         if (!active) return
         setItems(res.items)
