@@ -85,7 +85,7 @@ class HqpornerApi(object):
         return self._parse_cards(resp.text)
 
     def scrape_video_info(self, video_url: str) -> Dict[str, str]:
-        resp = requests.get(video_url, headers=self.headers, proxies=self.proxies, timeout=10)
+        resp = requests.get(video_url, headers=self.headers, proxies=self.proxies, timeout=25)
         resp.raise_for_status()
         soup = BeautifulSoup(resp.text, "html.parser")
         iframe = soup.find("iframe", src=True)
