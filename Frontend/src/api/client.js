@@ -1,5 +1,5 @@
-const API_BASE = '/api'
-const ENGINE_BASE = '/engine-api'
+const API_BASE = (import.meta.env.VITE_API_BASE || '/api').replace(/\/+$/, '')
+const ENGINE_BASE = (import.meta.env.VITE_ENGINE_BASE || '/engine-api').replace(/\/+$/, '')
 
 export const SOURCES = [
   { id: 'redtube', label: 'RedTube' },
