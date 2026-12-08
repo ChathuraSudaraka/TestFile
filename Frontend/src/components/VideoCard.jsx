@@ -23,7 +23,13 @@ function VideoCard({ video, onSelect, isBookmarked, onToggleBookmark }) {
     >
       <div className="thumb-wrap">
         {video.thumb ? (
-          <img src={video.thumb} alt={video.title} loading="lazy" decoding="async" />
+          <img
+            src={video.thumb}
+            alt={video.title}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+          />
         ) : (
           <div className="thumb-placeholder">No preview</div>
         )}

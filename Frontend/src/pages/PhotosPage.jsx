@@ -175,7 +175,7 @@ export default function PhotosPage() {
                 className="photo-card"
                 onClick={() => setSelectedPhoto(p)}
               >
-                <img src={p.image} alt={p.title} loading="lazy" />
+                <img src={p.image} alt={p.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
               </button>
             ))}
           </div>
@@ -199,6 +199,7 @@ export default function PhotosPage() {
               <img
                 src={selectedPhoto.image}
                 alt={selectedPhoto.title}
+                referrerPolicy="no-referrer"
                 style={{ maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain' }}
               />
             </div>
