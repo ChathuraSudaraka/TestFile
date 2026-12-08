@@ -87,20 +87,6 @@ export async function fetchCategories(source = 'redtube') {
       }))
   }
 
-  if (source === 'redgifs') {
-    try {
-      const data = await getJson(API_BASE, '/redgifs/tags?trending=true')
-      const list = Array.isArray(data?.items) ? data.items : []
-      const mapped = list
-        .map((t) => (typeof t === 'string' ? t : t?.name))
-        .filter(Boolean)
-        .map((name) => ({ id: name.toLowerCase(), name }))
-      if (mapped.length > 0) return mapped
-    } catch {
-      // fall through
-    }
-  }
-
   if (source === 'tnaflix') {
     try {
       const data = await getJson(API_BASE, '/tnaflix/categories')

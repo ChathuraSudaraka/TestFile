@@ -230,7 +230,7 @@ class EromeApi(object):
             
             # Extract thumbnail
             thumbnail = album.find('img', class_='album-thumbnail')
-            album_data['thumbnail'] = thumbnail['data-src'] if thumbnail else None
+            album_data['thumbnail'] = (thumbnail.get('data-src') or thumbnail.get('src')) if thumbnail else None
             
             # Extract user
             user = album.find('span', class_='album-user')
@@ -238,7 +238,7 @@ class EromeApi(object):
             
             # Extract user avatar image URL
             avatar = album.find('img', class_='avatar')
-            album_data['user_avatar'] = avatar['src'] if avatar else None
+            album_data['user_avatar'] = (avatar.get('src') or avatar.get('data-src')) if avatar else None
             
             # Extract views
             views = album.find('span', class_='album-bottom-views')
@@ -292,7 +292,8 @@ class EromeApi(object):
         album_data['views'] = self._parse_number(views.text) if views else 0
 
         # Extract likes
-        likes = soup.find('button', class_='btn btn-grey').find('b')
+        likes_btn = soup.find('button', class_='btn btn-grey')
+        likes = likes_btn.find('b') if likes_btn else None
         album_data['likes'] = self._parse_number(likes.text) if likes else 0
 
         # Extract reposts

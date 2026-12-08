@@ -70,7 +70,7 @@ class HqpornerApi(object):
     def scrape_feed(self, page: int = 1) -> List[Dict[str, str]]:
         page = max(1, int(page or 1))
         url = f"{self.BASE_URL}/" if page == 1 else f"{self.BASE_URL}/hdporn/{page}"
-        resp = requests.get(url, headers=self.headers, proxies=self.proxies, timeout=10)
+        resp = requests.get(url, headers=self.headers, proxies=self.proxies, timeout=25)
         resp.raise_for_status()
         return self._parse_cards(resp.text)
 
@@ -80,7 +80,7 @@ class HqpornerApi(object):
         if page > 1:
             params["p"] = str(page)
         url = f"{self.BASE_URL}/?{urlencode(params)}"
-        resp = requests.get(url, headers=self.headers, proxies=self.proxies, timeout=10)
+        resp = requests.get(url, headers=self.headers, proxies=self.proxies, timeout=25)
         resp.raise_for_status()
         return self._parse_cards(resp.text)
 

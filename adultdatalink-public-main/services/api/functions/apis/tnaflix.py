@@ -37,7 +37,7 @@ class TnaflixApi:
         if not parent_div:
             return []
 
-        for video_div in parent_div.find_all("div", class_="col-xs-6 col-md-4 col-xl-3 mb-3"):
+        for video_div in parent_div.find_all("div", attrs={"data-vid": True}):
             try:
                 video = {}
 
@@ -166,7 +166,7 @@ class TnaflixApi:
         if not parent_div:
             return []
 
-        for video_div in parent_div.find_all("div", class_="col-xs-6 col-md-4 col-xl-3 mb-3"):
+        for video_div in parent_div.find_all("div", attrs={"data-vid": True}):
             try:
                 video = {}
 

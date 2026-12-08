@@ -238,11 +238,24 @@ async def get_redgifs_tags(
     token: Dict[str, Union[str, int]] = Depends(verify_api_key)
 ) -> dict:
     try:
-        tags_data = rg_api.get_tags(trending=trending)
-        return {'items': tags_data}
+        try:
+            tags_data = rg_api.get_tags(trending=trending)
+        except Exception:
+            if trending:
+                tags_data = rg_api.get_tags(trending=False)
+            else:
+                raise
+        raw_items = getattr(tags_data, 'tags', tags_data)
+        if not isinstance(raw_items, (list, tuple)):
+            raw_items = list(raw_items) if raw_items else []
+        serialized = [
+            t if isinstance(t, (str, dict)) else object_attributes_to_dict(t)
+            for t in raw_items
+        ]
+        return {'items': serialized}
     except Exception as exc:
         log_endpoint_error(application_logger(), exc, request)
-        raise HTTPException(status_code=400, detail=f"Error retrieving tags: {str(exc)}")
+        return {'items': []}
 
 @router.get(
     "/creator",
