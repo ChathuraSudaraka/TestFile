@@ -4,9 +4,12 @@ const ENGINE_BASE = (import.meta.env.VITE_ENGINE_BASE || '/engine-api').replace(
 export const INDIVIDUAL_SOURCES = [
   { id: 'eporner', label: 'Eporner' },
   { id: 'xvideos', label: 'XVideos' },
+  { id: 'xnxx', label: 'XNXX' },
+  { id: 'redgifs', label: 'RedGifs' },
   { id: 'redtube', label: 'RedTube' },
   { id: 'pornhub', label: 'Pornhub' },
   { id: 'xhamster', label: 'xHamster' },
+  { id: 'tnaflix', label: 'TNAFlix' },
   { id: 'letsjerktv', label: 'LetsJerkTV' },
 ]
 
@@ -71,6 +74,33 @@ export async function fetchCategories(source = 'redtube') {
         name: c.category_name,
         count: c.video_count || '',
       }))
+  }
+
+  if (source === 'redgifs') {
+    try {
+      const data = await getJson(API_BASE, '/redgifs/tags?trending=true')
+      const list = Array.isArray(data?.items) ? data.items : []
+      const mapped = list
+        .map((t) => (typeof t === 'string' ? t : t?.name))
+        .filter(Boolean)
+        .map((name) => ({ id: name.toLowerCase(), name }))
+      if (mapped.length > 0) return mapped
+    } catch {
+      // fall through
+    }
+  }
+
+  if (source === 'tnaflix') {
+    try {
+      const data = await getJson(API_BASE, '/tnaflix/categories')
+      const list = Array.isArray(data) ? data : []
+      const mapped = list
+        .filter((c) => c && c.title)
+        .map((c) => ({ id: c.title.toLowerCase(), name: c.title }))
+      if (mapped.length > 0) return mapped
+    } catch {
+      // fall through
+    }
   }
 
   if (source === 'xvideos') {
@@ -244,6 +274,119 @@ async function fetchSingleSourceVideos({ source = 'redtube', query = '', categor
         embedUrl: v.embed_url || '',
         source: 'XVideos',
       })),
+      page: safePage,
+      totalPages: null,
+      hasMore: videos.length > 0,
+    }
+  }
+
+  if (source === 'xnxx') {
+    const q = [cleanCategory, cleanQuery].filter(Boolean).join(' ') || 'trending'
+    const params = new URLSearchParams({
+      query: q,
+      mode: cleanQuery || cleanCategory ? 'default' : 'hits',
+      page_number: String(safePage),
+    })
+    const data = await getJson(API_BASE, `/xnxx/search?${params.toString()}`)
+    const posts = Array.isArray(data?.results?.posts)
+      ? data.results.posts
+      : Array.isArray(data?.posts)
+        ? data.posts
+        : []
+    return {
+      items: posts.map((v, idx) => {
+        const videoUrl = v.video_url || ''
+        const idMatch = videoUrl.match(/\/video-([a-zA-Z0-9]+)/)
+        const embedUrl = idMatch ? `https://www.xnxx.com/embedframe/${idMatch[1]}` : ''
+        return {
+          id: videoUrl || `xn-${safePage}-${idx}`,
+          title: v.title || 'Untitled',
+          thumb: v.image_url || '',
+          duration: v.duration || v.resolution || '',
+          views: formatViews(v.views),
+          rating: v.rating || '',
+          url: videoUrl,
+          embedUrl,
+          source: 'XNXX',
+        }
+      }),
+      page: safePage,
+      totalPages: null,
+      hasMore: posts.length > 0,
+    }
+  }
+
+  if (source === 'redgifs') {
+    const q = [cleanCategory, cleanQuery].filter(Boolean).join(' ')
+    let data
+    if (q) {
+      const params = new URLSearchParams({
+        media_type: 'gif',
+        search_text: q,
+        count: '24',
+        page: String(safePage),
+      })
+      data = await getJson(API_BASE, `/redgifs/search?${params.toString()}`)
+    } else {
+      const params = new URLSearchParams({
+        count: '24',
+        page: String(safePage),
+        media_type: 'g',
+      })
+      data = await getJson(API_BASE, `/redgifs/feed?${params.toString()}`)
+    }
+    const items = Array.isArray(data?.items) ? data.items : []
+    return {
+      items: items.map((v, idx) => {
+        const id = v.id || `rg-${safePage}-${idx}`
+        const urls = v.urls || {}
+        const tagTitle = Array.isArray(v.tags) && v.tags.length > 0 ? v.tags.slice(0, 4).join(' • ') : ''
+        return {
+          id: `rg-${id}`,
+          title: v.title || tagTitle || (v.username ? `@${v.username}` : 'RedGifs Clip'),
+          thumb: urls.poster || urls.thumbnail || '',
+          duration: formatDuration(v.duration),
+          views: formatViews(v.views),
+          rating: v.likes ? `${formatViews(v.likes)} ♥` : '',
+          url: urls.web_url || (v.id ? `https://www.redgifs.com/watch/${v.id}` : ''),
+          embedUrl: v.id ? `https://www.redgifs.com/ifr/${v.id}` : '',
+          source: 'RedGifs',
+        }
+      }),
+      page: safePage,
+      totalPages: null,
+      hasMore: items.length >= 12,
+    }
+  }
+
+  if (source === 'tnaflix') {
+    const q = [cleanCategory, cleanQuery].filter(Boolean).join(' ')
+    let data
+    if (q) {
+      const params = new URLSearchParams({ query: q, page: String(safePage) })
+      data = await getJson(API_BASE, `/tnaflix/search?${params.toString()}`)
+    } else {
+      const params = new URLSearchParams({ page: String(safePage - 1), feed_type: 'new' })
+      data = await getJson(API_BASE, `/tnaflix/feed?${params.toString()}`)
+    }
+    const videos = Array.isArray(data) ? data : Array.isArray(data?.videos) ? data.videos : []
+    return {
+      items: videos.map((v, idx) => {
+        const videoUrl = v.url || ''
+        const idMatch = videoUrl.match(/video(\d+)/i) || videoUrl.match(/\/(\d+)(?:\/|$)/)
+        const embedUrl = idMatch ? `https://player.tnaflix.com/video/${idMatch[1]}` : ''
+        return {
+          id: videoUrl || `tf-${safePage}-${idx}`,
+          title: v.title || 'Untitled',
+          thumb: v.thumbnail || v.thumbnail_trailer || '',
+          duration: v.duration || '',
+          views: formatViews(v.views),
+          rating: v.likes && v.likes !== 'N/A' ? String(v.likes) : '',
+          url: videoUrl,
+          embedUrl,
+          source: 'TNAFlix',
+        }
+      }),
       page: safePage,
       totalPages: null,
       hasMore: videos.length > 0,
