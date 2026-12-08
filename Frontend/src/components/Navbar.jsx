@@ -25,7 +25,7 @@ export default function Navbar({ source, onSourceChange }) {
       <div className="navbar-inner">
         <Link to="/" className="brand">
           <span className="brand-dot" />
-          DataLink
+          TestFile
         </Link>
 
         <nav className="nav-links">
