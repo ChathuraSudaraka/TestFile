@@ -13,8 +13,6 @@ export const INDIVIDUAL_SOURCES = [
   { id: 'xhamster', label: 'xHamster' },
   { id: 'erome', label: 'Erome' },
   { id: 'motherless', label: 'Motherless' },
-  { id: 'barelist', label: 'Barelist' },
-  { id: 'spankbang', label: 'SpankBang' },
   { id: 'tnaflix', label: 'TNAFlix' },
   { id: 'letsjerktv', label: 'LetsJerkTV' },
 ]
@@ -448,33 +446,6 @@ async function fetchSingleSourceVideos({ source = 'redtube', query = '', categor
     }
   }
 
-  if (source === 'spankbang') {
-    const params = new URLSearchParams({ section: 'trending', page: String(safePage) })
-    const data = await getJson(API_BASE, `/spankbang/feed?${params.toString()}`)
-    const videos = Array.isArray(data?.videos) ? data.videos : Array.isArray(data) ? data : []
-    return {
-      items: videos.map((v, idx) => {
-        const videoUrl = v.video_url || ''
-        const idMatch = videoUrl.match(/spankbang\.com\/([a-zA-Z0-9]+)\/video/)
-        const embedUrl = idMatch ? `https://spankbang.com/${idMatch[1]}/embed/` : ''
-        return {
-          id: videoUrl || `sb-${safePage}-${idx}`,
-          title: v.title || 'Untitled',
-          thumb: v.thumbnail && v.thumbnail !== 'N/A' ? v.thumbnail : '',
-          duration: v.duration && v.duration !== 'N/A' ? v.duration : '',
-          views: v.views && v.views !== 'N/A' ? formatViews(v.views) : '',
-          rating: v.like_percentage && v.like_percentage !== 'N/A' ? v.like_percentage : '',
-          url: videoUrl,
-          embedUrl,
-          source: 'SpankBang',
-        }
-      }),
-      page: safePage,
-      totalPages: null,
-      hasMore: videos.length > 0,
-    }
-  }
-
   if (source === 'erome') {
     const q = [cleanCategory, cleanQuery].filter(Boolean).join(' ')
     let data
@@ -536,47 +507,6 @@ async function fetchSingleSourceVideos({ source = 'redtube', query = '', categor
       page: safePage,
       totalPages: null,
       hasMore: videos.length > 0,
-    }
-  }
-
-  if (source === 'barelist') {
-    const q = [cleanCategory, cleanQuery].filter(Boolean).join(' ')
-    let data
-    if (q) {
-      const params = new URLSearchParams({ query: q, search_type: 'videos' })
-      data = await getJson(API_BASE, `/barelist/search?${params.toString()}`)
-    } else {
-      data = await getJson(API_BASE, '/barelist/feed')
-    }
-    const rawList = Array.isArray(data)
-      ? data
-      : Array.isArray(data?.videos)
-        ? data.videos
-        : Array.isArray(data?.results)
-          ? data.results
-          : []
-    const items = rawList
-      .filter((v) => v && (v.gallery_url || v.video_url || v.url))
-      .map((v, idx) => {
-        const url = v.gallery_url || v.video_url || v.url || ''
-        const thumb = v.poster && v.poster !== 'N/A' ? v.poster : v.thumbnail || ''
-        return {
-          id: url || `bl-${safePage}-${idx}`,
-          title: v.title || v.video_title || v.model || 'Untitled',
-          thumb,
-          duration: v.duration || '',
-          views: '',
-          rating: v.likes && v.likes !== 'N/A' ? String(v.likes) : '',
-          url,
-          embedUrl: '',
-          source: 'Barelist',
-        }
-      })
-    return {
-      items,
-      page: safePage,
-      totalPages: null,
-      hasMore: false,
     }
   }
 
@@ -741,14 +671,6 @@ export async function fetchMotherlessMedia(videoUrl) {
   const data = await getJson(API_BASE, `/motherless/video?video_id=${encodeURIComponent(videoId)}`)
   const urls = data?.video_urls ? Object.values(data.video_urls) : []
   return urls[0] ? { videoUrl: urls[0] } : null
-}
-
-export async function fetchBarelistMedia(videoUrl) {
-  const data = await getJson(
-    API_BASE,
-    `/barelist/video-information?video_id=${encodeURIComponent(videoUrl)}`
-  )
-  return data?.raw_video_mp4_url ? { videoUrl: data.raw_video_mp4_url } : null
 }
 
 /* ---------------- COMBINED PHOTOS (PIMPANDHOST + PORNPICS + AUNTMIA) ---------------- */

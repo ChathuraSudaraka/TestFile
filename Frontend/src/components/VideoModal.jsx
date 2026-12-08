@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import {
-  fetchBarelistMedia,
   fetchEgoonersMedia,
   fetchEromeMedia,
   fetchHqpornerEmbed,
@@ -58,17 +57,8 @@ export default function VideoModal({ video, onClose }) {
           .finally(() => {
             if (active) setLoadingPlayer(false)
           })
-      } else if (
-        video.source === 'Erome' ||
-        video.source === 'Motherless' ||
-        video.source === 'Barelist'
-      ) {
-        const resolver =
-          video.source === 'Erome'
-            ? fetchEromeMedia
-            : video.source === 'Motherless'
-              ? fetchMotherlessMedia
-              : fetchBarelistMedia
+      } else if (video.source === 'Erome' || video.source === 'Motherless') {
+        const resolver = video.source === 'Erome' ? fetchEromeMedia : fetchMotherlessMedia
         setLoadingPlayer(true)
         resolver(video.url)
           .then((res) => {
