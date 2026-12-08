@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fetchPhotosByTag, fetchPhotoTags, searchPhotos } from '../api/client'
+import { fetchPhotosByTag, fetchPhotosHome, fetchPhotoTags, searchPhotos } from '../api/client'
 
 export default function PhotosPage() {
   const [tags, setTags] = useState([])
@@ -8,9 +8,24 @@ export default function PhotosPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [photos, setPhotos] = useState([])
   const [loadingTags, setLoadingTags] = useState(true)
-  const [loadingPhotos, setLoadingPhotos] = useState(false)
+  const [loadingPhotos, setLoadingPhotos] = useState(true)
   const [error, setError] = useState('')
   const [selectedPhoto, setSelectedPhoto] = useState(null)
+
+  const loadAllHome = async () => {
+    setActiveTag('')
+    setLoadingPhotos(true)
+    setError('')
+    try {
+      const items = await fetchPhotosHome()
+      setPhotos(items)
+    } catch (err) {
+      setError(err.message || 'Failed to load photos')
+      setPhotos([])
+    } finally {
+      setLoadingPhotos(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -19,12 +34,15 @@ export default function PhotosPage() {
       .then((list) => {
         if (active) setTags(list)
       })
-      .catch((err) => {
-        if (active) setError(err.message || 'Failed to load photo tags')
+      .catch(() => {
+        if (active) setTags([])
       })
       .finally(() => {
         if (active) setLoadingTags(false)
       })
+
+    loadAllHome()
+
     return () => {
       active = false
     }
@@ -54,7 +72,10 @@ export default function PhotosPage() {
   const handleSearch = async (e) => {
     e.preventDefault()
     const q = searchQuery.trim()
-    if (!q) return
+    if (!q) {
+      loadAllHome()
+      return
+    }
     setActiveTag(`Search: ${q}`)
     setLoadingPhotos(true)
     setError('')
@@ -70,12 +91,14 @@ export default function PhotosPage() {
   }
 
   return (
-    <div>
+    <>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Photos (PornPics)</h1>
+          <h1 className="page-title">Photo Galleries</h1>
           <p className="page-subtitle">
-            {loadingTags ? 'Loading tags...' : `${tags.length.toLocaleString()} photo tags available`}
+            {loadingTags
+              ? 'Loading tags...'
+              : `Combined feed (PimpAndHost, PornPics & AuntMia) • ${tags.length.toLocaleString()} tags`}
           </p>
         </div>
 
@@ -93,7 +116,7 @@ export default function PhotosPage() {
         </form>
       </div>
 
-      <div className="panel" style={{ marginBottom: 20 }}>
+      <div className="panel">
         <div className="panel-header">
           <strong>Browse by Tag</strong>
           <input
@@ -106,6 +129,13 @@ export default function PhotosPage() {
           />
         </div>
         <div className="tag-cloud">
+          <button
+            type="button"
+            className={`cat-pill${!activeTag ? ' active' : ''}`}
+            onClick={loadAllHome}
+          >
+            All Latest
+          </button>
           {visibleTags.map((tag) => (
             <button
               key={tag}
@@ -121,21 +151,22 @@ export default function PhotosPage() {
 
       {error && <div className="state-box error">{error}</div>}
 
-      {loadingPhotos && <div className="state-box">Loading photos...</div>}
+      {loadingPhotos && <div className="state-box">Loading photos from all available sources...</div>}
 
-      {!loadingPhotos && !error && !activeTag && (
-        <div className="state-box">Pick a tag above or search to load photo galleries.</div>
-      )}
-
-      {!loadingPhotos && !error && activeTag && photos.length === 0 && (
-        <div className="state-box">No photos returned for "{activeTag}". Try another tag.</div>
+      {!loadingPhotos && !error && photos.length === 0 && (
+        <div className="state-box">
+          No photos returned for "{activeTag || 'Latest'}". Try another tag or click "All Latest".
+        </div>
       )}
 
       {!loadingPhotos && photos.length > 0 && (
         <>
-          <h2 className="section-heading">
-            {activeTag} ({photos.length})
-          </h2>
+          <div className="section-bar">
+            <h2 className="section-title">{activeTag || 'Latest Photos & GIFs'}</h2>
+            <span className="mono" style={{ fontSize: 12, color: 'var(--on-surface-variant)' }}>
+              {photos.length} items
+            </span>
+          </div>
           <div className="photo-grid">
             {photos.map((p) => (
               <button
@@ -172,7 +203,7 @@ export default function PhotosPage() {
               />
             </div>
             <div className="modal-footer">
-              <span>PornPics</span>
+              <span>{selectedPhoto.source || 'Photos'}</span>
               {selectedPhoto.url && (
                 <a href={selectedPhoto.url} target="_blank" rel="noreferrer" className="btn-primary">
                   Open Original ↗
@@ -182,6 +213,6 @@ export default function PhotosPage() {
           </div>
         </div>
       )}
-    </div>
+    </>
   )
 }

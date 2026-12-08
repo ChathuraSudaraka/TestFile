@@ -4,7 +4,12 @@ import { fetchVideos } from '../api/client'
 import VideoGrid from '../components/VideoGrid'
 import Pagination from '../components/Pagination'
 
-export default function SearchPage({ source, onSelectVideo }) {
+export default function SearchPage({
+  source,
+  onSelectVideo,
+  bookmarkedIds,
+  onToggleBookmark,
+}) {
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get('q') || ''
   const page = Math.max(1, Number(searchParams.get('page')) || 1)
@@ -100,6 +105,8 @@ export default function SearchPage({ source, onSelectVideo }) {
             error={error}
             onRetry={() => setReloadKey((k) => k + 1)}
             onSelect={onSelectVideo}
+            bookmarkedIds={bookmarkedIds}
+            onToggleBookmark={onToggleBookmark}
           />
           {!loading && !error && items.length > 0 && (
             <Pagination

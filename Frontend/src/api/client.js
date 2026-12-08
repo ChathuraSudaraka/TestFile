@@ -1,14 +1,16 @@
 const API_BASE = (import.meta.env.VITE_API_BASE || '/api').replace(/\/+$/, '')
 const ENGINE_BASE = (import.meta.env.VITE_ENGINE_BASE || '/engine-api').replace(/\/+$/, '')
 
-export const SOURCES = [
-  { id: 'redtube', label: 'RedTube' },
+export const INDIVIDUAL_SOURCES = [
   { id: 'eporner', label: 'Eporner' },
   { id: 'xvideos', label: 'XVideos' },
+  { id: 'redtube', label: 'RedTube' },
   { id: 'pornhub', label: 'Pornhub' },
   { id: 'xhamster', label: 'xHamster' },
   { id: 'letsjerktv', label: 'LetsJerkTV' },
 ]
+
+export const SOURCES = [{ id: 'all', label: 'All Sources' }, ...INDIVIDUAL_SOURCES]
 
 function formatViews(val) {
   if (val === undefined || val === null || val === '') return ''
@@ -69,17 +71,82 @@ export async function fetchCategories(source = 'redtube') {
   }
 
   // RedTube categories work natively for RedTube and serve as clean category tags for Eporner, Pornhub, xHamster
-  const data = await getJson(API_BASE, '/redtube/categories')
-  const list = data?.categories || []
-  return list
-    .filter((item) => item && item.category)
-    .map((item) => ({
-      id: String(item.id ?? item.category),
-      name: item.category,
-    }))
+  try {
+    const data = await getJson(API_BASE, '/redtube/categories')
+    const list = data?.categories || []
+    const mapped = list
+      .filter((item) => item && item.category)
+      .map((item) => ({
+        id: String(item.id ?? item.category),
+        name: item.category,
+      }))
+    if (mapped.length > 0) return mapped
+  } catch {
+    // Fall back to XVideos categories when RedTube is unavailable (e.g. cloud IP block)
+  }
+
+  const fallback = await getJson(API_BASE, '/xvideos/categories')
+  const fbList = Array.isArray(fallback) ? fallback : []
+  const ignore = new Set(['All tags', 'Straight', 'Gay', 'Trans'])
+  return fbList
+    .filter((name) => typeof name === 'string' && name.trim() && !ignore.has(name) && /^[\x20-\x7E]+$/.test(name))
+    .map((name) => ({ id: name.toLowerCase(), name }))
 }
 
-export async function fetchVideos({ source = 'redtube', query = '', category = '', page = 1 } = {}) {
+function interleaveUniqueVideos(lists) {
+  const seen = new Set()
+  const merged = []
+  const maxLen = Math.max(0, ...lists.map((l) => l.length))
+  for (let i = 0; i < maxLen; i++) {
+    for (const list of lists) {
+      const item = list[i]
+      if (!item) continue
+      const key = item.url || item.id
+      if (seen.has(key)) continue
+      seen.add(key)
+      merged.push(item)
+    }
+  }
+  return merged
+}
+
+export async function fetchVideos({ source = 'all', query = '', category = '', page = 1 } = {}) {
+  const safePage = Math.max(1, Number(page) || 1)
+  const cleanQuery = query.trim()
+  const cleanCategory = category.trim()
+
+  if (source === 'all') {
+    const results = await Promise.allSettled(
+      INDIVIDUAL_SOURCES.map((s) =>
+        fetchSingleSourceVideos({
+          source: s.id,
+          query: cleanQuery,
+          category: cleanCategory,
+          page: safePage,
+        })
+      )
+    )
+    const fulfilled = results
+      .filter((r) => r.status === 'fulfilled' && Array.isArray(r.value?.items) && r.value.items.length > 0)
+      .map((r) => r.value)
+    const merged = interleaveUniqueVideos(fulfilled.map((f) => f.items))
+    return {
+      items: merged,
+      page: safePage,
+      totalPages: null,
+      hasMore: fulfilled.some((f) => f.hasMore),
+    }
+  }
+
+  return fetchSingleSourceVideos({
+    source,
+    query: cleanQuery,
+    category: cleanCategory,
+    page: safePage,
+  })
+}
+
+async function fetchSingleSourceVideos({ source = 'redtube', query = '', category = '', page = 1 } = {}) {
   const safePage = Math.max(1, Number(page) || 1)
   const cleanQuery = query.trim()
   const cleanCategory = category.trim()
@@ -262,51 +329,149 @@ export async function fetchVideos({ source = 'redtube', query = '', category = '
   }
 }
 
-/* ---------------- PORNPICS (PHOTOS) ---------------- */
+/* ---------------- LETSJERKTV EMBED RESOLVER ---------------- */
 
-export async function fetchPhotoTags() {
-  const data = await getJson(API_BASE, '/pornpics/tags')
-  if (Array.isArray(data)) return data
-  if (data && typeof data === 'object') return Object.values(data).filter((x) => typeof x === 'string')
-  return []
+export async function fetchLetsJerkEmbed(videoUrl) {
+  const data = await getJson(
+    API_BASE,
+    `/letsjerktv/video-information?video_url=${encodeURIComponent(videoUrl)}`
+  )
+  return data?.embed_url || data?.iframe_src || ''
 }
 
-function normalizePhotoItems(data) {
+/* ---------------- COMBINED PHOTOS (PIMPANDHOST + PORNPICS + AUNTMIA) ---------------- */
+
+function fixImageUrl(url) {
+  if (!url || typeof url !== 'string') return ''
+  const trimmed = url.trim()
+  if (!trimmed) return ''
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed
+  if (trimmed.startsWith('//')) return `https:${trimmed}`
+  return `https://${trimmed}`
+}
+
+export async function fetchPhotoTags() {
+  try {
+    const data = await getJson(API_BASE, '/pornpics/tags')
+    if (Array.isArray(data)) return data
+    if (data && typeof data === 'object') return Object.values(data).filter((x) => typeof x === 'string')
+  } catch {
+    // ignore if tags endpoint unavailable
+  }
+  return ['Amateur', 'Anal', 'Asian', 'Babe', 'Big Tits', 'Blonde', 'Brunette', 'Latina', 'MILF', 'Teen']
+}
+
+function normalizePhotoItems(data, sourceLabel = 'Photos') {
   const raw = Array.isArray(data)
     ? data
-    : Array.isArray(data?.images)
-      ? data.images
-      : Array.isArray(data?.galleries)
-        ? data.galleries
-        : Array.isArray(data?.results)
-          ? data.results
-          : []
+    : Array.isArray(data?.media)
+      ? data.media
+      : Array.isArray(data?.urls)
+        ? data.urls
+        : Array.isArray(data?.posts)
+          ? data.posts
+          : Array.isArray(data?.images)
+            ? data.images
+            : Array.isArray(data?.galleries)
+              ? data.galleries
+              : Array.isArray(data?.results)
+                ? data.results
+                : []
   return raw
     .map((item, idx) => {
       if (typeof item === 'string') {
-        return { id: `img-${idx}`, title: `Image #${idx + 1}`, image: item, url: item }
+        const img = fixImageUrl(item)
+        return {
+          id: `${sourceLabel}-${img || idx}`,
+          title: `Image #${idx + 1}`,
+          image: img,
+          url: img,
+          source: sourceLabel,
+        }
       }
-      const image = item.image || item.src || item.thumb || item.thumbnail || item.image_url || item.img || ''
-      const url = item.url || item.gallery_url || item.link || image
+      const image = fixImageUrl(
+        item.image || item.src || item.thumb || item.thumbnail || item.image_url || item.img || ''
+      )
+      const url = fixImageUrl(item.href || item.url || item.gallery_url || item.link || image)
       return {
-        id: item.id || url || `img-${idx}`,
-        title: item.title || item.name || item.alt || `Gallery #${idx + 1}`,
+        id: `${sourceLabel}-${item.id || image || url || idx}`,
+        title: item.title || item.image_name || item.name || item.alt || `Gallery #${idx + 1}`,
         image,
         url,
+        source: sourceLabel,
       }
     })
-    .filter((x) => x.image || x.url)
+    .filter((x) => x.image)
+}
+
+function mergeUniquePhotos(lists) {
+  const seen = new Set()
+  const merged = []
+  for (const list of lists) {
+    for (const item of list) {
+      if (!item.image || seen.has(item.image)) continue
+      seen.add(item.image)
+      merged.push(item)
+    }
+  }
+  return merged
+}
+
+export async function fetchPhotosHome() {
+  const results = await Promise.allSettled([
+    getJson(API_BASE, '/pimpandhost/category-media?category=Amateur&page=1&per_page=24').then((d) =>
+      normalizePhotoItems(d, 'PimpAndHost')
+    ),
+    getJson(API_BASE, '/pimpandhost/gifs?page=1&per_page=18').then((d) =>
+      normalizePhotoItems(d, 'PimpAndHost GIF')
+    ),
+    getJson(API_BASE, '/auntmia/feed').then((d) => normalizePhotoItems(d, 'AuntMia')),
+  ])
+  const lists = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+  return mergeUniquePhotos(lists)
 }
 
 export async function fetchPhotosByTag(tag) {
-  const slug = tag.trim().toLowerCase().replace(/\s+/g, '-')
-  const data = await getJson(API_BASE, `/pornpics/tag-image-links?tag=${encodeURIComponent(slug)}`)
-  return normalizePhotoItems(data)
+  const clean = tag.trim()
+  const slug = clean.toLowerCase().replace(/\s+/g, '-')
+  const compact = clean.toLowerCase().replace(/\s+/g, '')
+  const pimpCat = clean.charAt(0).toUpperCase() + clean.slice(1)
+
+  const results = await Promise.allSettled([
+    getJson(
+      API_BASE,
+      `/pimpandhost/category-media?category=${encodeURIComponent(pimpCat)}&page=1&per_page=24`
+    ).then((d) => normalizePhotoItems(d, 'PimpAndHost')),
+    getJson(API_BASE, `/pornpics/tag-image-links?tag=${encodeURIComponent(slug)}`).then((d) =>
+      normalizePhotoItems(d, 'PornPics')
+    ),
+    getJson(API_BASE, `/auntmia/search-by-category?category=${encodeURIComponent(compact)}`).then(
+      (d) => normalizePhotoItems(d, 'AuntMia')
+    ),
+  ])
+  const lists = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+  return mergeUniquePhotos(lists)
 }
 
 export async function searchPhotos(query) {
-  const data = await getJson(API_BASE, `/pornpics/search?query=${encodeURIComponent(query.trim())}`)
-  return normalizePhotoItems(data)
+  const clean = query.trim()
+  const pimpCat = clean.charAt(0).toUpperCase() + clean.slice(1)
+  const compact = clean.toLowerCase().replace(/\s+/g, '')
+
+  const results = await Promise.allSettled([
+    getJson(
+      API_BASE,
+      `/pimpandhost/category-media?category=${encodeURIComponent(pimpCat)}&page=1&per_page=24`
+    ).then((d) => normalizePhotoItems(d, 'PimpAndHost')),
+    getJson(API_BASE, `/pornpics/search?query=${encodeURIComponent(clean)}`).then((d) =>
+      normalizePhotoItems(d, 'PornPics')
+    ),
+    getJson(API_BASE, `/auntmia/search-by-category?category=${encodeURIComponent(compact)}`).then(
+      (d) => normalizePhotoItems(d, 'AuntMia')
+    ),
+  ])
+  const lists = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+  return mergeUniquePhotos(lists)
 }
 
 /* ---------------- SEXSTORIES (STORIES) ---------------- */
@@ -323,15 +488,22 @@ export async function fetchStoryGenres() {
 
 function normalizeStories(data) {
   const list = Array.isArray(data?.stories) ? data.stories : Array.isArray(data) ? data : []
-  return list.map((s, idx) => ({
-    id: s.story_url || s.url || `story-${idx}`,
-    title: s.title || 'Untitled Story',
-    author: s.author || s.author_name || '',
-    category: s.category || s.genre || '',
-    date: s.date || s.published || '',
-    summary: s.summary || s.description || s.excerpt || '',
-    url: s.story_url || s.url || '',
-  }))
+  const seen = new Set()
+  return list
+    .map((s, idx) => ({
+      id: s.story_url || s.url || `story-${idx}`,
+      title: s.title || 'Untitled Story',
+      author: s.author || s.author_name || '',
+      category: s.category || s.genre || '',
+      date: s.date || s.published || '',
+      summary: s.summary || s.description || s.excerpt || '',
+      url: s.story_url || s.url || '',
+    }))
+    .filter((s) => {
+      if (seen.has(s.id)) return false
+      seen.add(s.id)
+      return true
+    })
 }
 
 export async function fetchStoriesHome() {

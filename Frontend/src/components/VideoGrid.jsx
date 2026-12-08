@@ -1,6 +1,14 @@
 import VideoCard from './VideoCard'
 
-export default function VideoGrid({ items, loading, error, onRetry, onSelect }) {
+export default function VideoGrid({
+  items,
+  loading,
+  error,
+  onRetry,
+  onSelect,
+  bookmarkedIds,
+  onToggleBookmark,
+}) {
   if (loading) {
     return (
       <div className="video-grid">
@@ -39,7 +47,13 @@ export default function VideoGrid({ items, loading, error, onRetry, onSelect }) 
   return (
     <div className="video-grid">
       {items.map((video) => (
-        <VideoCard key={video.id} video={video} onSelect={onSelect} />
+        <VideoCard
+          key={video.id}
+          video={video}
+          onSelect={onSelect}
+          isBookmarked={bookmarkedIds ? bookmarkedIds.has(video.id) : false}
+          onToggleBookmark={onToggleBookmark}
+        />
       ))}
     </div>
   )

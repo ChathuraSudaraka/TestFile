@@ -1,17 +1,15 @@
 import { useState } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { SOURCES } from '../api/client'
 
-export default function Navbar({ source, onSourceChange }) {
+export default function Navbar({
+  source,
+  onSourceChange,
+  onToggleSidebar,
+  bookmarkCount = 0,
+}) {
   const [searchInput, setSearchInput] = useState('')
   const navigate = useNavigate()
-  const { pathname } = useLocation()
-
-  const isVideoRoute =
-    pathname === '/' ||
-    pathname.startsWith('/categories') ||
-    pathname.startsWith('/category') ||
-    pathname.startsWith('/search')
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -21,66 +19,63 @@ export default function Navbar({ source, onSourceChange }) {
   }
 
   return (
-    <header className="navbar">
-      <div className="navbar-inner">
-        <Link to="/" className="brand">
-          <span className="brand-dot" />
-          TestFile
+    <header className="vesper-header">
+      <div className="header-left">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Toggle navigation sidebar"
+          onClick={onToggleSidebar}
+        >
+          <span className="material-symbols-outlined">menu</span>
+        </button>
+
+        <Link to="/" className="brand-link">
+          <div className="brand-icon">
+            <span className="material-symbols-outlined filled">play_circle</span>
+          </div>
+          <span className="brand-name">Vesper</span>
+          <span className="badge-18">18+</span>
         </Link>
-
-        <nav className="nav-links">
-          <NavLink to="/" end className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-            Videos
-          </NavLink>
-          <NavLink to="/categories" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-            Categories
-          </NavLink>
-          <NavLink to="/photos" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-            Photos
-          </NavLink>
-          <NavLink to="/stories" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-            Stories
-          </NavLink>
-          <NavLink to="/performers" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-            Performers
-          </NavLink>
-          <NavLink to="/engine" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-            Engine
-          </NavLink>
-        </nav>
-
-        <form className="nav-search" onSubmit={handleSubmit}>
-          <input
-            type="search"
-            placeholder="Search videos..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-          <button type="submit" className="btn-primary">
-            Search
-          </button>
-        </form>
       </div>
 
-      {isVideoRoute && (
-        <div className="source-bar">
-          <div className="source-bar-inner">
-            <span className="source-bar-label">Video Source:</span>
-            <div className="source-tabs" role="tablist" aria-label="Video Source">
-              {SOURCES.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`source-tab${source === s.id ? ' active' : ''}`}
-                  onClick={() => onSourceChange(s.id)}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      <form className="header-search" onSubmit={handleSubmit}>
+        <span className="material-symbols-outlined header-search-icon">search</span>
+        <input
+          type="search"
+          aria-label="Search videos"
+          placeholder="Search videos, categories, or tags..."
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
+      </form>
+
+      <div className="header-right">
+        <select
+          className="source-select-pill"
+          aria-label="Select video source"
+          value={source}
+          onChange={(e) => onSourceChange(e.target.value)}
+        >
+          {SOURCES.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+
+        <Link to="/bookmarks" className="icon-btn" aria-label="Bookmarks" title="Bookmarks">
+          <span className="material-symbols-outlined">bookmark</span>
+          {bookmarkCount > 0 && <span className="icon-btn-dot" />}
+        </Link>
+
+        <Link to="/engine" className="btn-primary" style={{ height: 40, padding: '0 14px' }}>
+          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
+            analytics
+          </span>
+          <span>Engine</span>
+        </Link>
+      </div>
     </header>
   )
 }

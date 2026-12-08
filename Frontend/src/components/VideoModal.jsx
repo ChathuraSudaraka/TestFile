@@ -1,6 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { fetchLetsJerkEmbed } from '../api/client'
 
 export default function VideoModal({ video, onClose }) {
+  const [resolvedEmbed, setResolvedEmbed] = useState('')
+  const [loadingEmbed, setLoadingEmbed] = useState(false)
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose()
@@ -9,7 +13,33 @@ export default function VideoModal({ video, onClose }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  useEffect(() => {
+    let active = true
+    setResolvedEmbed('')
+    setLoadingEmbed(false)
+
+    if (video && !video.embedUrl && video.source === 'LetsJerkTV' && video.url) {
+      setLoadingEmbed(true)
+      fetchLetsJerkEmbed(video.url)
+        .then((url) => {
+          if (active) setResolvedEmbed(url || '')
+        })
+        .catch(() => {
+          if (active) setResolvedEmbed('')
+        })
+        .finally(() => {
+          if (active) setLoadingEmbed(false)
+        })
+    }
+
+    return () => {
+      active = false
+    }
+  }, [video])
+
   if (!video) return null
+
+  const activeEmbedUrl = video.embedUrl || resolvedEmbed
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -22,9 +52,11 @@ export default function VideoModal({ video, onClose }) {
         </div>
 
         <div className="modal-player">
-          {video.embedUrl ? (
+          {loadingEmbed ? (
+            <div className="thumb-placeholder">Loading embed player...</div>
+          ) : activeEmbedUrl ? (
             <iframe
-              src={video.embedUrl}
+              src={activeEmbedUrl}
               title={video.title}
               allowFullScreen
               referrerPolicy="no-referrer"
