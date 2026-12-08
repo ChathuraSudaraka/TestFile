@@ -1,6 +1,7 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
 
 function VideoCard({ video, onSelect, isBookmarked, onToggleBookmark }) {
+  const [imgBroken, setImgBroken] = useState(false)
   const pillText = [video.source, video.duration].filter(Boolean).join(' · ')
 
   const handleBookmarkClick = (e) => {
@@ -22,13 +23,14 @@ function VideoCard({ video, onSelect, isBookmarked, onToggleBookmark }) {
       }}
     >
       <div className="thumb-wrap">
-        {video.thumb ? (
+        {video.thumb && !imgBroken ? (
           <img
             src={video.thumb}
             alt={video.title}
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
+            onError={() => setImgBroken(true)}
           />
         ) : (
           <div className="thumb-placeholder">No preview</div>

@@ -18,7 +18,8 @@ def get_redgifs_api():
     Returns:
         RedGifsApi: Initialized API instance with proxy configuration.
     """
-    proxy = get_random_proxy(config.PROXIES_FILE)['ip']
+    proxy_info = get_random_proxy(config.PROXIES_FILE) or {}
+    proxy = proxy_info.get('ip') or proxy_info.get('proxy')
     return RedGifsApi(proxy=proxy)
 
 @router.get(
