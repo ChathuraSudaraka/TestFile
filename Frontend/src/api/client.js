@@ -5,10 +5,16 @@ export const INDIVIDUAL_SOURCES = [
   { id: 'eporner', label: 'Eporner' },
   { id: 'xvideos', label: 'XVideos' },
   { id: 'xnxx', label: 'XNXX' },
+  { id: 'hqporner', label: 'HQPorner' },
+  { id: 'egooners', label: 'Egooners' },
   { id: 'redgifs', label: 'RedGifs' },
   { id: 'redtube', label: 'RedTube' },
   { id: 'pornhub', label: 'Pornhub' },
   { id: 'xhamster', label: 'xHamster' },
+  { id: 'erome', label: 'Erome' },
+  { id: 'motherless', label: 'Motherless' },
+  { id: 'barelist', label: 'Barelist' },
+  { id: 'spankbang', label: 'SpankBang' },
   { id: 'tnaflix', label: 'TNAFlix' },
   { id: 'letsjerktv', label: 'LetsJerkTV' },
 ]
@@ -393,6 +399,196 @@ async function fetchSingleSourceVideos({ source = 'redtube', query = '', categor
     }
   }
 
+  if (source === 'egooners') {
+    const q = [cleanCategory, cleanQuery].filter(Boolean).join(' ')
+    let data
+    if (q) {
+      const params = new URLSearchParams({ query: q, page: String(safePage), per_page: '24' })
+      data = await getJson(API_BASE, `/egooners/search?${params.toString()}`)
+    } else {
+      const params = new URLSearchParams({ page: String(safePage), per_page: '24' })
+      data = await getJson(API_BASE, `/egooners/feed?${params.toString()}`)
+    }
+    const videos = Array.isArray(data?.videos) ? data.videos : []
+    return {
+      items: videos.map((v, idx) => ({
+        id: v.video_url || `eg-${safePage}-${idx}`,
+        title: v.title || 'Untitled',
+        thumb: v.thumbnail || '',
+        duration: '',
+        views: '',
+        rating: '',
+        url: v.video_url || '',
+        embedUrl: '',
+        source: 'Egooners',
+      })),
+      page: safePage,
+      totalPages: null,
+      hasMore: videos.length >= 24,
+    }
+  }
+
+  if (source === 'hqporner') {
+    const q = [cleanCategory, cleanQuery].filter(Boolean).join(' ')
+    let data
+    if (q) {
+      const params = new URLSearchParams({ query: q, page: String(safePage) })
+      data = await getJson(API_BASE, `/hqporner/search?${params.toString()}`)
+    } else {
+      const params = new URLSearchParams({ page: String(safePage) })
+      data = await getJson(API_BASE, `/hqporner/feed?${params.toString()}`)
+    }
+    const videos = Array.isArray(data?.videos) ? data.videos : Array.isArray(data) ? data : []
+    return {
+      items: videos.map((v, idx) => ({
+        id: v.video_url || `hq-${safePage}-${idx}`,
+        title: v.title || 'Untitled',
+        thumb: v.thumbnail || '',
+        duration: v.duration || '',
+        views: '',
+        rating: '',
+        url: v.video_url || '',
+        embedUrl: '',
+        source: 'HQPorner',
+      })),
+      page: safePage,
+      totalPages: null,
+      hasMore: videos.length > 0,
+    }
+  }
+
+  if (source === 'spankbang') {
+    const params = new URLSearchParams({ section: 'trending', page: String(safePage) })
+    const data = await getJson(API_BASE, `/spankbang/feed?${params.toString()}`)
+    const videos = Array.isArray(data?.videos) ? data.videos : Array.isArray(data) ? data : []
+    return {
+      items: videos.map((v, idx) => {
+        const videoUrl = v.video_url || ''
+        const idMatch = videoUrl.match(/spankbang\.com\/([a-zA-Z0-9]+)\/video/)
+        const embedUrl = idMatch ? `https://spankbang.com/${idMatch[1]}/embed/` : ''
+        return {
+          id: videoUrl || `sb-${safePage}-${idx}`,
+          title: v.title || 'Untitled',
+          thumb: v.thumbnail && v.thumbnail !== 'N/A' ? v.thumbnail : '',
+          duration: v.duration && v.duration !== 'N/A' ? v.duration : '',
+          views: v.views && v.views !== 'N/A' ? formatViews(v.views) : '',
+          rating: v.like_percentage && v.like_percentage !== 'N/A' ? v.like_percentage : '',
+          url: videoUrl,
+          embedUrl,
+          source: 'SpankBang',
+        }
+      }),
+      page: safePage,
+      totalPages: null,
+      hasMore: videos.length > 0,
+    }
+  }
+
+  if (source === 'erome') {
+    const q = [cleanCategory, cleanQuery].filter(Boolean).join(' ')
+    let data
+    if (q) {
+      const params = new URLSearchParams({ query: q, page_number: String(safePage) })
+      data = await getJson(API_BASE, `/erome/search?${params.toString()}`)
+    } else {
+      const params = new URLSearchParams({ feed_type: 'hot', page_number: String(safePage - 1) })
+      data = await getJson(API_BASE, `/erome/home?${params.toString()}`)
+    }
+    const albums = Array.isArray(data) ? data : []
+    return {
+      items: albums.map((a, idx) => {
+        const rawLink = a.album_link || ''
+        const url = rawLink.startsWith('http')
+          ? rawLink
+          : rawLink
+            ? `https://www.erome.com${rawLink.startsWith('/') ? '' : '/'}${rawLink}`
+            : ''
+        return {
+          id: url || `er-${safePage}-${idx}`,
+          title: a.title || 'Untitled Album',
+          thumb: a.thumbnail || '',
+          duration: a.video_amount ? `${a.video_amount} vids` : '',
+          views: formatViews(a.views),
+          rating: a.likes ? `${formatViews(a.likes)} ♥` : '',
+          url,
+          embedUrl: '',
+          source: 'Erome',
+        }
+      }),
+      page: safePage,
+      totalPages: null,
+      hasMore: albums.length > 0,
+    }
+  }
+
+  if (source === 'motherless') {
+    const q = [cleanCategory, cleanQuery].filter(Boolean).join(' ') || 'trending'
+    const params = new URLSearchParams({
+      search_query: q,
+      media_type: 'videos',
+      page: String(safePage),
+    })
+    const data = await getJson(API_BASE, `/motherless/search?${params.toString()}`)
+    const videos = Array.isArray(data) ? data : []
+    return {
+      items: videos.map((v, idx) => ({
+        id: v.url || `ml-${safePage}-${idx}`,
+        title: v.title || 'Untitled',
+        thumb: v.thumbnail || '',
+        duration: v.duration || '',
+        views: formatViews(v.views),
+        rating: '',
+        url: v.url || '',
+        embedUrl: '',
+        source: 'Motherless',
+      })),
+      page: safePage,
+      totalPages: null,
+      hasMore: videos.length > 0,
+    }
+  }
+
+  if (source === 'barelist') {
+    const q = [cleanCategory, cleanQuery].filter(Boolean).join(' ')
+    let data
+    if (q) {
+      const params = new URLSearchParams({ query: q, search_type: 'videos' })
+      data = await getJson(API_BASE, `/barelist/search?${params.toString()}`)
+    } else {
+      data = await getJson(API_BASE, '/barelist/feed')
+    }
+    const rawList = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.videos)
+        ? data.videos
+        : Array.isArray(data?.results)
+          ? data.results
+          : []
+    const items = rawList
+      .filter((v) => v && (v.gallery_url || v.video_url || v.url))
+      .map((v, idx) => {
+        const url = v.gallery_url || v.video_url || v.url || ''
+        const thumb = v.poster && v.poster !== 'N/A' ? v.poster : v.thumbnail || ''
+        return {
+          id: url || `bl-${safePage}-${idx}`,
+          title: v.title || v.video_title || v.model || 'Untitled',
+          thumb,
+          duration: v.duration || '',
+          views: '',
+          rating: v.likes && v.likes !== 'N/A' ? String(v.likes) : '',
+          url,
+          embedUrl: '',
+          source: 'Barelist',
+        }
+      })
+    return {
+      items,
+      page: safePage,
+      totalPages: null,
+      hasMore: false,
+    }
+  }
+
   if (source === 'pornhub') {
     const q = cleanQuery || cleanCategory || 'trending'
     const params = new URLSearchParams({
@@ -521,6 +717,49 @@ export async function fetchLetsJerkEmbed(videoUrl) {
   return data?.embed_url || data?.iframe_src || ''
 }
 
+export async function fetchEgoonersMedia(videoUrl) {
+  const data = await getJson(
+    API_BASE,
+    `/egooners/video-info?video_url=${encodeURIComponent(videoUrl)}`
+  )
+  return {
+    embedUrl: data?.embed_url || '',
+    videoUrl: data?.video_mp4_url || '',
+  }
+}
+
+export async function fetchHqpornerEmbed(videoUrl) {
+  const data = await getJson(
+    API_BASE,
+    `/hqporner/video-info?video_url=${encodeURIComponent(videoUrl)}`
+  )
+  return data?.embed_url || ''
+}
+
+export async function fetchEromeMedia(albumUrl) {
+  const match = albumUrl.match(/\/a\/([^/?#]+)/)
+  const albumId = match ? match[1] : albumUrl
+  const data = await getJson(API_BASE, `/erome/album?album_id=${encodeURIComponent(albumId)}`)
+  const firstMp4 = Array.isArray(data?.video_sources) ? data.video_sources[0] : ''
+  return firstMp4 ? { videoUrl: firstMp4 } : null
+}
+
+export async function fetchMotherlessMedia(videoUrl) {
+  const match = videoUrl.match(/motherless\.com\/([^/?#]+)/)
+  const videoId = match ? match[1] : videoUrl
+  const data = await getJson(API_BASE, `/motherless/video?video_id=${encodeURIComponent(videoId)}`)
+  const urls = data?.video_urls ? Object.values(data.video_urls) : []
+  return urls[0] ? { videoUrl: urls[0] } : null
+}
+
+export async function fetchBarelistMedia(videoUrl) {
+  const data = await getJson(
+    API_BASE,
+    `/barelist/video-information?video_id=${encodeURIComponent(videoUrl)}`
+  )
+  return data?.raw_video_mp4_url ? { videoUrl: data.raw_video_mp4_url } : null
+}
+
 /* ---------------- COMBINED PHOTOS (PIMPANDHOST + PORNPICS + AUNTMIA) ---------------- */
 
 function fixImageUrl(url) {
@@ -608,6 +847,24 @@ export async function fetchPhotosHome() {
       normalizePhotoItems(d, 'PimpAndHost GIF')
     ),
     getJson(API_BASE, '/auntmia/feed').then((d) => normalizePhotoItems(d, 'AuntMia')),
+    getJson(API_BASE, '/motherless/images?image_type=recent&page=1').then((d) =>
+      normalizePhotoItems(d, 'Motherless')
+    ),
+    getJson(API_BASE, '/erome/home?feed_type=hot&page_number=0').then((d) =>
+      normalizePhotoItems(
+        (Array.isArray(d) ? d : []).map((a) => ({
+          id: a.album_link,
+          title: a.title,
+          image: a.thumbnail,
+          url: a.album_link?.startsWith('http')
+            ? a.album_link
+            : a.album_link
+              ? `https://www.erome.com${a.album_link.startsWith('/') ? '' : '/'}${a.album_link}`
+              : '',
+        })),
+        'Erome'
+      )
+    ),
   ])
   const lists = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
   return mergeUniquePhotos(lists)
@@ -630,6 +887,25 @@ export async function fetchPhotosByTag(tag) {
     getJson(API_BASE, `/auntmia/search-by-category?category=${encodeURIComponent(compact)}`).then(
       (d) => normalizePhotoItems(d, 'AuntMia')
     ),
+    getJson(
+      API_BASE,
+      `/motherless/search?search_query=${encodeURIComponent(clean)}&media_type=images&page=1`
+    ).then((d) => normalizePhotoItems(d, 'Motherless')),
+    getJson(API_BASE, `/erome/search?query=${encodeURIComponent(clean)}&page_number=1`).then((d) =>
+      normalizePhotoItems(
+        (Array.isArray(d) ? d : []).map((a) => ({
+          id: a.album_link,
+          title: a.title,
+          image: a.thumbnail,
+          url: a.album_link?.startsWith('http')
+            ? a.album_link
+            : a.album_link
+              ? `https://www.erome.com${a.album_link.startsWith('/') ? '' : '/'}${a.album_link}`
+              : '',
+        })),
+        'Erome'
+      )
+    ),
   ])
   const lists = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
   return mergeUniquePhotos(lists)
@@ -650,6 +926,25 @@ export async function searchPhotos(query) {
     ),
     getJson(API_BASE, `/auntmia/search-by-category?category=${encodeURIComponent(compact)}`).then(
       (d) => normalizePhotoItems(d, 'AuntMia')
+    ),
+    getJson(
+      API_BASE,
+      `/motherless/search?search_query=${encodeURIComponent(clean)}&media_type=images&page=1`
+    ).then((d) => normalizePhotoItems(d, 'Motherless')),
+    getJson(API_BASE, `/erome/search?query=${encodeURIComponent(clean)}&page_number=1`).then((d) =>
+      normalizePhotoItems(
+        (Array.isArray(d) ? d : []).map((a) => ({
+          id: a.album_link,
+          title: a.title,
+          image: a.thumbnail,
+          url: a.album_link?.startsWith('http')
+            ? a.album_link
+            : a.album_link
+              ? `https://www.erome.com${a.album_link.startsWith('/') ? '' : '/'}${a.album_link}`
+              : '',
+        })),
+        'Erome'
+      )
     ),
   ])
   const lists = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)

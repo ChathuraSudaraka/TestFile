@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react'
-import { fetchLetsJerkEmbed } from '../api/client'
+import {
+  fetchBarelistMedia,
+  fetchEgoonersMedia,
+  fetchEromeMedia,
+  fetchHqpornerEmbed,
+  fetchLetsJerkEmbed,
+  fetchMotherlessMedia,
+} from '../api/client'
 
 export default function VideoModal({ video, onClose }) {
   const [resolvedEmbed, setResolvedEmbed] = useState('')
-  const [loadingEmbed, setLoadingEmbed] = useState(false)
+  const [resolvedMp4, setResolvedMp4] = useState('')
+  const [loadingPlayer, setLoadingPlayer] = useState(false)
 
   useEffect(() => {
     const onKey = (e) => {
@@ -16,20 +24,63 @@ export default function VideoModal({ video, onClose }) {
   useEffect(() => {
     let active = true
     setResolvedEmbed('')
-    setLoadingEmbed(false)
+    setResolvedMp4('')
+    setLoadingPlayer(false)
 
-    if (video && !video.embedUrl && video.source === 'LetsJerkTV' && video.url) {
-      setLoadingEmbed(true)
-      fetchLetsJerkEmbed(video.url)
-        .then((url) => {
-          if (active) setResolvedEmbed(url || '')
-        })
-        .catch(() => {
-          if (active) setResolvedEmbed('')
-        })
-        .finally(() => {
-          if (active) setLoadingEmbed(false)
-        })
+    if (video && !video.embedUrl && video.url) {
+      if (video.source === 'Egooners') {
+        setLoadingPlayer(true)
+        fetchEgoonersMedia(video.url)
+          .then((res) => {
+            if (!active) return
+            if (res?.embedUrl) setResolvedEmbed(res.embedUrl)
+            else if (res?.videoUrl) setResolvedMp4(res.videoUrl)
+          })
+          .catch(() => {
+            if (active) {
+              setResolvedEmbed('')
+              setResolvedMp4('')
+            }
+          })
+          .finally(() => {
+            if (active) setLoadingPlayer(false)
+          })
+      } else if (video.source === 'LetsJerkTV' || video.source === 'HQPorner') {
+        const resolver = video.source === 'LetsJerkTV' ? fetchLetsJerkEmbed : fetchHqpornerEmbed
+        setLoadingPlayer(true)
+        resolver(video.url)
+          .then((url) => {
+            if (active) setResolvedEmbed(url || '')
+          })
+          .catch(() => {
+            if (active) setResolvedEmbed('')
+          })
+          .finally(() => {
+            if (active) setLoadingPlayer(false)
+          })
+      } else if (
+        video.source === 'Erome' ||
+        video.source === 'Motherless' ||
+        video.source === 'Barelist'
+      ) {
+        const resolver =
+          video.source === 'Erome'
+            ? fetchEromeMedia
+            : video.source === 'Motherless'
+              ? fetchMotherlessMedia
+              : fetchBarelistMedia
+        setLoadingPlayer(true)
+        resolver(video.url)
+          .then((res) => {
+            if (active) setResolvedMp4(res?.videoUrl || '')
+          })
+          .catch(() => {
+            if (active) setResolvedMp4('')
+          })
+          .finally(() => {
+            if (active) setLoadingPlayer(false)
+          })
+      }
     }
 
     return () => {
@@ -52,8 +103,17 @@ export default function VideoModal({ video, onClose }) {
         </div>
 
         <div className="modal-player">
-          {loadingEmbed ? (
-            <div className="thumb-placeholder">Loading embed player...</div>
+          {loadingPlayer ? (
+            <div className="thumb-placeholder">Loading video player...</div>
+          ) : resolvedMp4 ? (
+            <video
+              src={resolvedMp4}
+              poster={video.thumb || undefined}
+              controls
+              autoPlay
+              playsInline
+              style={{ width: '100%', height: '100%', background: '#000' }}
+            />
           ) : activeEmbedUrl ? (
             <iframe
               src={activeEmbedUrl}

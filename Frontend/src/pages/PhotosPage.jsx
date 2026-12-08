@@ -98,7 +98,7 @@ export default function PhotosPage() {
           <p className="page-subtitle">
             {loadingTags
               ? 'Loading tags...'
-              : `Combined feed (PimpAndHost, PornPics & AuntMia) • ${tags.length.toLocaleString()} tags`}
+              : `Combined feed (PimpAndHost, Erome, Motherless, PornPics & AuntMia) • ${tags.length.toLocaleString()} tags`}
           </p>
         </div>
 

@@ -4,9 +4,11 @@ from .babepedia import BabepediaApi
 from .babesandstars import BabesAndStarsApi
 from .barelist import BarelistApi
 from .boobpedia import BoobpediaApi
+from .egooners import EgoonersApi
 from .eporner import EpornerApi
 from .erome import EromeApi
 from .freeones import FreeonesApi
+from .hqporner import HqpornerApi
 from .letsjerktv import LetsJerkApi
 from .motherless import MotherlessApi
 from .pimpandhost import PimpAndHostApi

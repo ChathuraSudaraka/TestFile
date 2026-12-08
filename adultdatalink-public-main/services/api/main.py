@@ -5,7 +5,8 @@ from routers import (
     pimpandhost_route, letsjerktv_route, xnxx_route, sexstories_route,
     pornstar_route, pornhub_route, barelist_route, functions_route,
     auntmia_route, erome_route, tnaflix_route, motherless_route, xhamster_route, 
-    redtube_route, rule34_route, boobpedia_route
+    redtube_route, rule34_route, boobpedia_route, spankbang_route, hqporner_route,
+    egooners_route
 )
 
 from core import config
@@ -35,6 +36,9 @@ app.include_router(tnaflix_route.router)
 app.include_router(xhamster_route.router)
 app.include_router(xnxx_route.router)
 app.include_router(xvideos_route.router)
+app.include_router(spankbang_route.router)
+app.include_router(hqporner_route.router)
+app.include_router(egooners_route.router)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
