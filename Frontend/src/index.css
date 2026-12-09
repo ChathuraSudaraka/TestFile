@@ -1630,3 +1630,33 @@ button {
   object-fit: cover;
   display: block;
 }
+
+/* Styled fallback poster when a source thumbnail fails to load */
+.thumb-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 14px;
+  background: radial-gradient(circle at 75% 25%, rgba(225, 29, 72, 0.28), transparent 60%),
+    linear-gradient(135deg, #161622 0%, #0d0d14 100%);
+}
+
+.thumb-fallback-pornhub {
+  background: radial-gradient(circle at 75% 25%, rgba(245, 158, 11, 0.3), transparent 60%),
+    linear-gradient(135deg, #1e1912 0%, #0d0d12 100%);
+}
+
+.thumb-fallback-redtube {
+  background: radial-gradient(circle at 75% 25%, rgba(239, 68, 68, 0.32), transparent 60%),
+    linear-gradient(135deg, #211216 0%, #0d0d12 100%);
+}
+
+.thumb-fallback-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.45);
+}

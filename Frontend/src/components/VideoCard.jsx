@@ -33,7 +33,9 @@ function VideoCard({ video, onSelect, isBookmarked, onToggleBookmark }) {
             onError={() => setImgBroken(true)}
           />
         ) : (
-          <div className="thumb-placeholder">No preview</div>
+          <div className={`thumb-fallback thumb-fallback-${(video.source || 'default').toLowerCase()}`}>
+            <span className="thumb-fallback-label">{video.source || 'Video'}</span>
+          </div>
         )}
         <div className="thumb-gradient" />
 
