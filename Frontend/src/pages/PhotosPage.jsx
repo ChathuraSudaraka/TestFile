@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fetchPhotosByTag, fetchPhotosHome, fetchPhotoTags, searchPhotos } from '../api/client'
+import {
+  fetchEromeMedia,
+  fetchPhotosByTag,
+  fetchPhotosHome,
+  fetchPhotoTags,
+  searchPhotos,
+} from '../api/client'
 
 export default function PhotosPage() {
   const [tags, setTags] = useState([])
@@ -11,6 +17,31 @@ export default function PhotosPage() {
   const [loadingPhotos, setLoadingPhotos] = useState(true)
   const [error, setError] = useState('')
   const [selectedPhoto, setSelectedPhoto] = useState(null)
+  const [albumImages, setAlbumImages] = useState([])
+  const [loadingAlbum, setLoadingAlbum] = useState(false)
+
+  const openPhoto = (photo) => {
+    setSelectedPhoto(photo)
+    setAlbumImages([])
+    setLoadingAlbum(false)
+    if (photo.source === 'Erome' && photo.url) {
+      setLoadingAlbum(true)
+      fetchEromeMedia(photo.url)
+        .then((res) => {
+          if (Array.isArray(res?.images) && res.images.length > 0) {
+            setAlbumImages(res.images)
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoadingAlbum(false))
+    }
+  }
+
+  const closePhoto = () => {
+    setSelectedPhoto(null)
+    setAlbumImages([])
+    setLoadingAlbum(false)
+  }
 
   const loadAllHome = async () => {
     setActiveTag('')
@@ -173,9 +204,15 @@ export default function PhotosPage() {
                 key={p.id}
                 type="button"
                 className="photo-card"
-                onClick={() => setSelectedPhoto(p)}
+                onClick={() => openPhoto(p)}
               >
-                <img src={p.image} alt={p.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+                <img
+                  src={p.image}
+                  alt={p.title}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                />
               </button>
             ))}
           </div>
@@ -183,28 +220,56 @@ export default function PhotosPage() {
       )}
 
       {selectedPhoto && (
-        <div className="modal-backdrop" onClick={() => setSelectedPhoto(null)}>
+        <div className="modal-backdrop" onClick={closePhoto}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>{selectedPhoto.title}</h3>
-              <button
-                type="button"
-                className="modal-close"
-                onClick={() => setSelectedPhoto(null)}
-              >
+              <button type="button" className="modal-close" onClick={closePhoto}>
                 ×
               </button>
             </div>
-            <div style={{ background: '#000', textAlign: 'center', maxHeight: '72vh', overflow: 'auto' }}>
-              <img
-                src={selectedPhoto.image}
-                alt={selectedPhoto.title}
-                referrerPolicy="no-referrer"
-                style={{ maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain' }}
-              />
-            </div>
+
+            {albumImages.length > 0 ? (
+              <div className="modal-album-gallery">
+                <div className="album-images-grid">
+                  {albumImages.map((imgUrl, idx) => (
+                    <a
+                      key={imgUrl + idx}
+                      href={imgUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="album-image-item"
+                    >
+                      <img
+                        src={imgUrl}
+                        alt={`${selectedPhoto.title} #${idx + 1}`}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                      />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div style={{ background: '#000', textAlign: 'center', maxHeight: '72vh', overflow: 'auto' }}>
+                <img
+                  src={selectedPhoto.image}
+                  alt={selectedPhoto.title}
+                  referrerPolicy="no-referrer"
+                  style={{ maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain' }}
+                />
+              </div>
+            )}
+
             <div className="modal-footer">
-              <span>{selectedPhoto.source || 'Photos'}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span>{selectedPhoto.source || 'Photos'}</span>
+                {loadingAlbum && <span className="badge-18">Loading album...</span>}
+                {albumImages.length > 0 && (
+                  <span className="badge-18">{albumImages.length} Photos</span>
+                )}
+              </div>
               {selectedPhoto.url && (
                 <a href={selectedPhoto.url} target="_blank" rel="noreferrer" className="btn-primary">
                   Open Original ↗

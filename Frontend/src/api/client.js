@@ -11,7 +11,6 @@ export const INDIVIDUAL_SOURCES = [
   { id: 'redtube', label: 'RedTube' },
   { id: 'pornhub', label: 'Pornhub' },
   { id: 'xhamster', label: 'xHamster' },
-  { id: 'erome', label: 'Erome' },
   { id: 'motherless', label: 'Motherless' },
   { id: 'tnaflix', label: 'TNAFlix' },
   { id: 'letsjerktv', label: 'LetsJerkTV' },
@@ -447,43 +446,6 @@ async function fetchSingleSourceVideos({ source = 'redtube', query = '', categor
       page: safePage,
       totalPages: null,
       hasMore: videos.length > 0,
-    }
-  }
-
-  if (source === 'erome') {
-    const q = [cleanCategory, cleanQuery].filter(Boolean).join(' ')
-    let data
-    if (q) {
-      const params = new URLSearchParams({ query: q, page_number: String(safePage) })
-      data = await getJson(API_BASE, `/erome/search?${params.toString()}`)
-    } else {
-      const params = new URLSearchParams({ feed_type: 'hot', page_number: String(safePage - 1) })
-      data = await getJson(API_BASE, `/erome/home?${params.toString()}`)
-    }
-    const albums = Array.isArray(data) ? data : []
-    return {
-      items: albums.map((a, idx) => {
-        const rawLink = a.album_link || ''
-        const url = rawLink.startsWith('http')
-          ? rawLink
-          : rawLink
-            ? `https://www.erome.com${rawLink.startsWith('/') ? '' : '/'}${rawLink}`
-            : ''
-        return {
-          id: url || `er-${safePage}-${idx}`,
-          title: a.title || 'Untitled Album',
-          thumb: a.thumbnail || '',
-          duration: a.video_amount ? `${a.video_amount} vids` : '',
-          views: formatViews(a.views),
-          rating: a.likes ? `${formatViews(a.likes)} ♥` : '',
-          url,
-          embedUrl: '',
-          source: 'Erome',
-        }
-      }),
-      page: safePage,
-      totalPages: null,
-      hasMore: albums.length > 0,
     }
   }
 
