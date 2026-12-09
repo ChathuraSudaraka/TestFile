@@ -336,6 +336,9 @@ async function fetchSingleSourceVideos({ source = 'redtube', query = '', categor
         const id = v.id || `rg-${safePage}-${idx}`
         const urls = v.urls || {}
         const tagTitle = Array.isArray(v.tags) && v.tags.length > 0 ? v.tags.slice(0, 4).join(' • ') : ''
+        const streamSources = []
+        if (urls.hd) streamSources.push({ label: 'HD', url: urls.hd })
+        if (urls.sd) streamSources.push({ label: 'SD', url: urls.sd })
         return {
           id: `rg-${id}`,
           title: v.title || tagTitle || (v.username ? `@${v.username}` : 'RedGifs Clip'),
@@ -345,6 +348,7 @@ async function fetchSingleSourceVideos({ source = 'redtube', query = '', categor
           rating: v.likes ? `${formatViews(v.likes)} ♥` : '',
           url: urls.web_url || (v.id ? `https://www.redgifs.com/watch/${v.id}` : ''),
           embedUrl: v.id ? `https://www.redgifs.com/ifr/${v.id}` : '',
+          streamSources,
           source: 'RedGifs',
         }
       }),
@@ -643,10 +647,26 @@ export async function fetchEgoonersMedia(videoUrl) {
     API_BASE,
     `/egooners/video-info?video_url=${encodeURIComponent(videoUrl)}`
   )
+  const streamSources = data?.video_mp4_url
+    ? [{ label: 'MP4', url: data.video_mp4_url }]
+    : []
   return {
     embedUrl: data?.embed_url || '',
-    videoUrl: data?.video_mp4_url || '',
+    streamSources,
   }
+}
+
+export async function fetchTnaflixMedia(videoUrl) {
+  const data = await getJson(
+    API_BASE,
+    `/tnaflix/video-info?video_url=${encodeURIComponent(videoUrl)}`
+  )
+  const raw = data?.video_urls || {}
+  const streamSources = Object.entries(raw)
+    .filter(([, url]) => typeof url === 'string' && url.startsWith('http'))
+    .sort((a, b) => (parseInt(b[0], 10) || 0) - (parseInt(a[0], 10) || 0))
+    .map(([q, url]) => ({ label: /^\d+$/.test(q) ? `${q}p` : q, url }))
+  return { streamSources }
 }
 
 export async function fetchHqpornerEmbed(videoUrl) {
@@ -661,16 +681,24 @@ export async function fetchEromeMedia(albumUrl) {
   const match = albumUrl.match(/\/a\/([^/?#]+)/)
   const albumId = match ? match[1] : albumUrl
   const data = await getJson(API_BASE, `/erome/album?album_id=${encodeURIComponent(albumId)}`)
-  const firstMp4 = Array.isArray(data?.video_sources) ? data.video_sources[0] : ''
-  return firstMp4 ? { videoUrl: firstMp4 } : null
+  const sources = Array.isArray(data?.video_sources) ? data.video_sources.filter(Boolean) : []
+  return {
+    streamSources: sources.map((url, idx) => ({
+      label: sources.length > 1 ? `Clip ${idx + 1}` : 'MP4',
+      url,
+    })),
+  }
 }
 
 export async function fetchMotherlessMedia(videoUrl) {
   const match = videoUrl.match(/motherless\.com\/([^/?#]+)/)
   const videoId = match ? match[1] : videoUrl
   const data = await getJson(API_BASE, `/motherless/video?video_id=${encodeURIComponent(videoId)}`)
-  const urls = data?.video_urls ? Object.values(data.video_urls) : []
-  return urls[0] ? { videoUrl: urls[0] } : null
+  const raw = data?.video_urls || {}
+  const streamSources = Object.entries(raw)
+    .filter(([, url]) => typeof url === 'string' && url.startsWith('http'))
+    .map(([label, url]) => ({ label: label.toUpperCase(), url }))
+  return { streamSources }
 }
 
 /* ---------------- COMBINED PHOTOS (PIMPANDHOST + PORNPICS + AUNTMIA) ---------------- */

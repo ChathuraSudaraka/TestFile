@@ -2,14 +2,18 @@ import { useEffect, useState } from 'react'
 import {
   fetchEgoonersMedia,
   fetchEromeMedia,
-  fetchHqpornerEmbed,
   fetchLetsJerkEmbed,
   fetchMotherlessMedia,
+  fetchTnaflixMedia,
 } from '../api/client'
+import VesperPlayer from './VesperPlayer'
+
+const DOMAIN_LOCKED_SOURCES = new Set(['xHamster', 'HQPorner'])
 
 export default function VideoModal({ video, onClose }) {
   const [resolvedEmbed, setResolvedEmbed] = useState('')
-  const [resolvedMp4, setResolvedMp4] = useState('')
+  const [streamSources, setStreamSources] = useState([])
+  const [preferEmbed, setPreferEmbed] = useState(false)
   const [loadingPlayer, setLoadingPlayer] = useState(false)
 
   useEffect(() => {
@@ -23,54 +27,70 @@ export default function VideoModal({ video, onClose }) {
   useEffect(() => {
     let active = true
     setResolvedEmbed('')
-    setResolvedMp4('')
+    setPreferEmbed(false)
     setLoadingPlayer(false)
 
-    if (video && !video.embedUrl && video.url) {
-      if (video.source === 'Egooners') {
-        setLoadingPlayer(true)
-        fetchEgoonersMedia(video.url)
-          .then((res) => {
-            if (!active) return
-            if (res?.embedUrl) setResolvedEmbed(res.embedUrl)
-            else if (res?.videoUrl) setResolvedMp4(res.videoUrl)
-          })
-          .catch(() => {
-            if (active) {
-              setResolvedEmbed('')
-              setResolvedMp4('')
-            }
-          })
-          .finally(() => {
-            if (active) setLoadingPlayer(false)
-          })
-      } else if (video.source === 'LetsJerkTV' || video.source === 'HQPorner') {
-        const resolver = video.source === 'LetsJerkTV' ? fetchLetsJerkEmbed : fetchHqpornerEmbed
-        setLoadingPlayer(true)
-        resolver(video.url)
-          .then((url) => {
-            if (active) setResolvedEmbed(url || '')
-          })
-          .catch(() => {
-            if (active) setResolvedEmbed('')
-          })
-          .finally(() => {
-            if (active) setLoadingPlayer(false)
-          })
-      } else if (video.source === 'Erome' || video.source === 'Motherless') {
-        const resolver = video.source === 'Erome' ? fetchEromeMedia : fetchMotherlessMedia
-        setLoadingPlayer(true)
-        resolver(video.url)
-          .then((res) => {
-            if (active) setResolvedMp4(res?.videoUrl || '')
-          })
-          .catch(() => {
-            if (active) setResolvedMp4('')
-          })
-          .finally(() => {
-            if (active) setLoadingPlayer(false)
-          })
-      }
+    if (!video) {
+      setStreamSources([])
+      return
+    }
+
+    if (Array.isArray(video.streamSources) && video.streamSources.length > 0) {
+      setStreamSources(video.streamSources)
+      return
+    }
+
+    setStreamSources([])
+
+    if (!video.url) return
+
+    if (video.source === 'Egooners') {
+      setLoadingPlayer(true)
+      fetchEgoonersMedia(video.url)
+        .then((res) => {
+          if (!active) return
+          if (res?.streamSources?.length) setStreamSources(res.streamSources)
+          if (res?.embedUrl) setResolvedEmbed(res.embedUrl)
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingPlayer(false)
+        })
+    } else if (video.source === 'TNAFlix') {
+      setLoadingPlayer(true)
+      fetchTnaflixMedia(video.url)
+        .then((res) => {
+          if (active && res?.streamSources?.length) {
+            setStreamSources(res.streamSources)
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingPlayer(false)
+        })
+    } else if (video.source === 'Erome' || video.source === 'Motherless') {
+      const resolver = video.source === 'Erome' ? fetchEromeMedia : fetchMotherlessMedia
+      setLoadingPlayer(true)
+      resolver(video.url)
+        .then((res) => {
+          if (active && res?.streamSources?.length) {
+            setStreamSources(res.streamSources)
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingPlayer(false)
+        })
+    } else if (video.source === 'LetsJerkTV' && !video.embedUrl) {
+      setLoadingPlayer(true)
+      fetchLetsJerkEmbed(video.url)
+        .then((url) => {
+          if (active) setResolvedEmbed(url || '')
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingPlayer(false)
+        })
     }
 
     return () => {
@@ -81,6 +101,9 @@ export default function VideoModal({ video, onClose }) {
   if (!video) return null
 
   const activeEmbedUrl = video.embedUrl || resolvedEmbed
+  const hasDirectStream = streamSources.length > 0
+  const useCustomPlayer = hasDirectStream && !preferEmbed
+  const isDomainLocked = DOMAIN_LOCKED_SOURCES.has(video.source) && !hasDirectStream
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -94,16 +117,37 @@ export default function VideoModal({ video, onClose }) {
 
         <div className="modal-player">
           {loadingPlayer ? (
-            <div className="thumb-placeholder">Loading video player...</div>
-          ) : resolvedMp4 ? (
-            <video
-              src={resolvedMp4}
-              poster={video.thumb || undefined}
-              controls
-              autoPlay
-              playsInline
-              style={{ width: '100%', height: '100%', background: '#000' }}
+            <div className="thumb-placeholder">Loading Vesper player...</div>
+          ) : useCustomPlayer ? (
+            <VesperPlayer
+              sources={streamSources}
+              poster={video.thumb}
+              onStreamError={() => {
+                if (activeEmbedUrl) setPreferEmbed(true)
+              }}
             />
+          ) : isDomainLocked ? (
+            <div className="external-watch-box">
+              {video.thumb && (
+                <img
+                  src={video.thumb}
+                  alt={video.title}
+                  referrerPolicy="no-referrer"
+                  className="external-watch-bg"
+                />
+              )}
+              <div className="external-watch-overlay">
+                <p>{video.source} blocks embedded players on external sites.</p>
+                {video.url && (
+                  <a href={video.url} target="_blank" rel="noreferrer" className="btn-primary">
+                    <span className="material-symbols-outlined filled" style={{ fontSize: 20 }}>
+                      play_arrow
+                    </span>
+                    Watch on {video.source} ↗
+                  </a>
+                )}
+              </div>
+            </div>
           ) : activeEmbedUrl ? (
             <iframe
               src={activeEmbedUrl}
@@ -112,21 +156,36 @@ export default function VideoModal({ video, onClose }) {
               referrerPolicy="no-referrer"
             />
           ) : (
-            <div className="thumb-placeholder">Embed player not available for this video.</div>
+            <div className="thumb-placeholder">
+              Player not available — use "Open Original" below.
+            </div>
           )}
         </div>
 
         <div className="modal-footer">
-          <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span>{video.source}</span>
-            {video.duration && <span> • {video.duration}</span>}
-            {video.views && <span> • {video.views} views</span>}
+            {useCustomPlayer && <span className="badge-18">Vesper Player</span>}
+            {video.duration && <span>• {video.duration}</span>}
+            {video.views && <span>• {video.views} views</span>}
           </div>
-          {video.url && (
-            <a href={video.url} target="_blank" rel="noreferrer" className="btn-primary">
-              Open Original ↗
-            </a>
-          )}
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {hasDirectStream && activeEmbedUrl && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setPreferEmbed((v) => !v)}
+              >
+                {preferEmbed ? 'Vesper Player' : 'Embed Player'}
+              </button>
+            )}
+            {video.url && (
+              <a href={video.url} target="_blank" rel="noreferrer" className="btn-primary">
+                Open Original ↗
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </div>

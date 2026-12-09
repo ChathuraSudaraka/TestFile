@@ -1386,3 +1386,217 @@ button {
     gap: 14px;
   }
 }
+
+/* =========================================================
+   VESPER CUSTOM HTML5 VIDEO PLAYER
+   ========================================================= */
+
+.vesper-player {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  user-select: none;
+}
+
+.vesper-player video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  cursor: pointer;
+}
+
+.vp-center-indicator {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.vp-spinner {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--primary);
+  animation: vp-spin 0.8s linear infinite;
+}
+
+@keyframes vp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vp-big-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(225, 29, 72, 0.9);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 30px rgba(225, 29, 72, 0.45);
+  transition: transform 150ms ease-out, background 150ms ease-out;
+}
+
+.vp-big-play:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+  background: var(--primary-hover);
+}
+
+.vp-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 28px 14px 10px;
+  background: linear-gradient(to top, rgba(11, 11, 15, 0.94) 0%, rgba(11, 11, 15, 0.55) 65%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+
+.vp-controls.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.vp-progress-wrap {
+  margin-bottom: 6px;
+}
+
+.vp-seek {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+.vp-seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 2px solid #fff;
+  cursor: pointer;
+}
+
+.vp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vp-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #f4f4f6;
+  transition: background 140ms ease-out, color 140ms ease-out;
+}
+
+.vp-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.vp-volume {
+  width: 68px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.vp-time {
+  font-size: 12px;
+  color: rgba(244, 244, 246, 0.85);
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+.vp-chip {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(20, 20, 27, 0.85);
+  color: #f4f4f6;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.vp-chip:hover {
+  border-color: var(--primary);
+}
+
+.external-watch-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-container-high);
+}
+
+.external-watch-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.3;
+  filter: blur(4px);
+}
+
+.external-watch-overlay {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: var(--on-surface);
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .vp-volume {
+    display: none;
+  }
+  .vp-time {
+    font-size: 11px;
+  }
+}
