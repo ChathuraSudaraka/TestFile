@@ -682,11 +682,13 @@ export async function fetchEromeMedia(albumUrl) {
   const albumId = match ? match[1] : albumUrl
   const data = await getJson(API_BASE, `/erome/album?album_id=${encodeURIComponent(albumId)}`)
   const sources = Array.isArray(data?.video_sources) ? data.video_sources.filter(Boolean) : []
+  const images = Array.isArray(data?.image_sources) ? data.image_sources.filter(Boolean) : []
   return {
     streamSources: sources.map((url, idx) => ({
       label: sources.length > 1 ? `Clip ${idx + 1}` : 'MP4',
       url,
     })),
+    images,
   }
 }
 

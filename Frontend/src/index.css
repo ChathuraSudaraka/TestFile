@@ -1600,3 +1600,33 @@ button {
     font-size: 11px;
   }
 }
+
+/* Erome Album Photo Gallery inside Modal */
+.modal-album-gallery {
+  max-height: 68vh;
+  overflow-y: auto;
+  background: var(--surface);
+  padding: 14px;
+}
+
+.album-images-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.album-image-item {
+  display: block;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container-high);
+  aspect-ratio: 3 / 4;
+}
+
+.album-image-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

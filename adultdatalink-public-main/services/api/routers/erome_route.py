@@ -37,6 +37,7 @@ class Album(BaseModel):
     reposts: Optional[int]
     comments: List[Comment]
     video_sources: List[str]
+    image_sources: List[str] = []
     more_posts: List[MorePost]
 
 class HomeAlbum(BaseModel):

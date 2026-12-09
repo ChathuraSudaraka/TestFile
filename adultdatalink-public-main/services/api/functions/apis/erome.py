@@ -324,10 +324,16 @@ class EromeApi(object):
 
         # Extract image sources
         image_sources = []
-        image_elements = soup.find_all('div', class_='img')
-        for img in image_elements:
-            if img.get('data-src'):
-                image_sources.append(img['data-src'])
+        seen_imgs = set()
+        for img_div in soup.find_all('div', class_='img'):
+            src = img_div.get('data-src')
+            if not src:
+                img_tag = img_div.find('img')
+                if img_tag:
+                    src = img_tag.get('data-src') or img_tag.get('src')
+            if src and src not in seen_imgs:
+                seen_imgs.add(src)
+                image_sources.append(src)
         album_data['image_sources'] = image_sources
 
         # Extract tags

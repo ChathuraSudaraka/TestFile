@@ -13,7 +13,9 @@ const DOMAIN_LOCKED_SOURCES = new Set(['xHamster', 'HQPorner'])
 export default function VideoModal({ video, onClose }) {
   const [resolvedEmbed, setResolvedEmbed] = useState('')
   const [streamSources, setStreamSources] = useState([])
-  const [preferEmbed, setPreferEmbed] = useState(false)
+  const [albumImages, setAlbumImages] = useState([])
+  const [viewMode, setViewMode] = useState('video') // 'video' | 'photos' | 'embed'
+  const [streamFailed, setStreamFailed] = useState(false)
   const [loadingPlayer, setLoadingPlayer] = useState(false)
 
   useEffect(() => {
@@ -27,7 +29,9 @@ export default function VideoModal({ video, onClose }) {
   useEffect(() => {
     let active = true
     setResolvedEmbed('')
-    setPreferEmbed(false)
+    setAlbumImages([])
+    setViewMode('video')
+    setStreamFailed(false)
     setLoadingPlayer(false)
 
     if (!video) {
@@ -68,10 +72,26 @@ export default function VideoModal({ video, onClose }) {
         .finally(() => {
           if (active) setLoadingPlayer(false)
         })
-    } else if (video.source === 'Erome' || video.source === 'Motherless') {
-      const resolver = video.source === 'Erome' ? fetchEromeMedia : fetchMotherlessMedia
+    } else if (video.source === 'Erome') {
       setLoadingPlayer(true)
-      resolver(video.url)
+      fetchEromeMedia(video.url)
+        .then((res) => {
+          if (!active) return
+          const vids = res?.streamSources || []
+          const imgs = res?.images || []
+          setStreamSources(vids)
+          setAlbumImages(imgs)
+          if (vids.length === 0 && imgs.length > 0) {
+            setViewMode('photos')
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingPlayer(false)
+        })
+    } else if (video.source === 'Motherless') {
+      setLoadingPlayer(true)
+      fetchMotherlessMedia(video.url)
         .then((res) => {
           if (active && res?.streamSources?.length) {
             setStreamSources(res.streamSources)
@@ -101,8 +121,10 @@ export default function VideoModal({ video, onClose }) {
   if (!video) return null
 
   const activeEmbedUrl = video.embedUrl || resolvedEmbed
-  const hasDirectStream = streamSources.length > 0
-  const useCustomPlayer = hasDirectStream && !preferEmbed
+  const hasDirectStream = streamSources.length > 0 && !streamFailed
+  const hasAlbumImages = albumImages.length > 0
+  const showPhotos = viewMode === 'photos' && hasAlbumImages
+  const useCustomPlayer = !showPhotos && hasDirectStream && viewMode !== 'embed'
   const isDomainLocked = DOMAIN_LOCKED_SOURCES.has(video.source) && !hasDirectStream
 
   return (
@@ -115,15 +137,40 @@ export default function VideoModal({ video, onClose }) {
           </button>
         </div>
 
-        <div className="modal-player">
+        <div className={showPhotos ? 'modal-album-gallery' : 'modal-player'}>
           {loadingPlayer ? (
-            <div className="thumb-placeholder">Loading Vesper player...</div>
+            <div className="thumb-placeholder">Loading media...</div>
+          ) : showPhotos ? (
+            <div className="album-images-grid">
+              {albumImages.map((imgUrl, idx) => (
+                <a
+                  key={imgUrl + idx}
+                  href={imgUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="album-image-item"
+                >
+                  <img
+                    src={imgUrl}
+                    alt={`${video.title} #${idx + 1}`}
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                  />
+                </a>
+              ))}
+            </div>
           ) : useCustomPlayer ? (
             <VesperPlayer
               sources={streamSources}
               poster={video.thumb}
               onStreamError={() => {
-                if (activeEmbedUrl) setPreferEmbed(true)
+                setStreamFailed(true)
+                if (activeEmbedUrl) {
+                  setViewMode('embed')
+                } else if (hasAlbumImages) {
+                  setViewMode('photos')
+                }
               }}
             />
           ) : isDomainLocked ? (
@@ -156,8 +203,23 @@ export default function VideoModal({ video, onClose }) {
               referrerPolicy="no-referrer"
             />
           ) : (
-            <div className="thumb-placeholder">
-              Player not available — use "Open Original" below.
+            <div className="external-watch-box">
+              {video.thumb && (
+                <img
+                  src={video.thumb}
+                  alt={video.title}
+                  referrerPolicy="no-referrer"
+                  className="external-watch-bg"
+                />
+              )}
+              <div className="external-watch-overlay">
+                <p>Direct playback not available for this item.</p>
+                {video.url && (
+                  <a href={video.url} target="_blank" rel="noreferrer" className="btn-primary">
+                    Open on {video.source} ↗
+                  </a>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -166,18 +228,30 @@ export default function VideoModal({ video, onClose }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span>{video.source}</span>
             {useCustomPlayer && <span className="badge-18">Vesper Player</span>}
+            {showPhotos && <span className="badge-18">{albumImages.length} Photos</span>}
             {video.duration && <span>• {video.duration}</span>}
             {video.views && <span>• {video.views} views</span>}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {hasDirectStream && hasAlbumImages && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setViewMode(showPhotos ? 'video' : 'photos')}
+              >
+                {showPhotos
+                  ? `Videos (${streamSources.length})`
+                  : `Photos (${albumImages.length})`}
+              </button>
+            )}
             {hasDirectStream && activeEmbedUrl && (
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={() => setPreferEmbed((v) => !v)}
+                onClick={() => setViewMode(viewMode === 'embed' ? 'video' : 'embed')}
               >
-                {preferEmbed ? 'Vesper Player' : 'Embed Player'}
+                {viewMode === 'embed' ? 'Vesper Player' : 'Embed Player'}
               </button>
             )}
             {video.url && (
